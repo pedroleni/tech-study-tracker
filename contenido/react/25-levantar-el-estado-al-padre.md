@@ -299,7 +299,7 @@ Un componente es **controlado** cuando la información que importa le llega por 
 
 Al escribir un componente, decide qué datos deben llegar por props y cuáles puede guardar él mismo. Y si te equivocas, no pasa nada: pasar de uno a otro es justo lo que acabas de hacer.
 
-Cuando un componente admite las dos formas, la convención está en los nombres. Lo has visto en la lección 24 con `colorInicial`: una prop que solo sirve para arrancar lleva `Inicial` en el nombre (en inglés, `initial` o `default`). La versión controlada usa el nombre del dato más un `on` para cambiarlo. Las librerías de componentes que verás en la lección 80 lo hacen así: el acordeón de Radix acepta `defaultValue` para funcionar por su cuenta, o `value` y `onValueChange` para que lo controles tú.
+Cuando un componente admite las dos formas, la convención está en los nombres. Lo has visto en la lección 24 con `colorInicial`: una prop que solo sirve para arrancar lleva `Inicial` en el nombre (en inglés, `initial` o `default`). La versión controlada usa el nombre del dato más un `on` para cambiarlo. Las librerías de componentes que verás en la lección 80 lo hacen así: el acordeón de Radix (con `type="single"`, para que solo haya un panel abierto) acepta `defaultValue` para funcionar por su cuenta, o `value` y `onValueChange` para que lo controles tú.
 
 Un componente controlado depende de que el padre cumpla su parte:
 

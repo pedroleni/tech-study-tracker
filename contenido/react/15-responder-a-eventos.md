@@ -616,7 +616,7 @@ Es decir: `onClick` esperaba una función y ha recibido `false`; si querías qui
 }
 ```
 
-**Olvidar `preventDefault()` en un formulario.** Lo viste en el boletín: la consola parece ir bien, pero la página se recarga y se pierde lo que había en pantalla. Si un formulario «borra» los campos al enviarlo y nadie ha escrito código para borrarlos, sospecha de esto.
+**Olvidar `preventDefault()` en un formulario.** Lo viste en el boletín: la consola parece ir bien, pero la página se recarga y se pierde lo que había en pantalla. En tu proyecto, con la consola de Chrome, ni siquiera verás el mensaje: la recarga la borra, salvo que actives «Preserve log» en sus ajustes. Si un formulario «borra» los campos al enviarlo y nadie ha escrito código para borrarlos, sospecha de esto.
 
 **Usar un `div` como botón.** Funciona con el ratón, pero no con el teclado ni con un lector de pantalla. Si se pulsa, es un `button`.
 

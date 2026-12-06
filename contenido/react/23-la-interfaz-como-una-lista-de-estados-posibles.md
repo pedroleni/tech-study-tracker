@@ -166,7 +166,7 @@ Ocho variables. Funciona, y como primer borrador vale: es mejor empezar cubriend
 {
   "tipo": "predice-el-resultado",
   "lenguaje": "jsx",
-  "codigo": "const [estaEnviando, setEstaEnviando] = useState(false)\nconst [estaEnviado, setEstaEnviado] = useState(false)\n\nasync function manejarEnvio(e) {\n  e.preventDefault()\n  setEstaEnviando(true)\n  await reservar(nombre, personas) // tarda un segundo y hay plazas\n  setEstaEnviado(true)\n}\n\n// ...en el JSX:\n{estaEnviando && <p>Comprobando plazas…</p>}\n{estaEnviado && <p>¡Reserva confirmada!</p>}\n\n// Pulsas «Reservar» y esperas dos segundos. ¿Qué se ve?",
+  "codigo": "const [estaEnviando, setEstaEnviando] = useState(false)\nconst [estaEnviado, setEstaEnviado] = useState(false)\n\nasync function manejarEnvio(e) {\n  e.preventDefault()\n  setEstaEnviando(true)\n  await reservar(Number(personas)) // tarda un segundo y hay plazas\n  setEstaEnviado(true)\n}\n\n// ...en el JSX:\n{estaEnviando && <p>Comprobando plazas…</p>}\n{estaEnviado && <p>¡Reserva confirmada!</p>}\n\n// Pulsas «Reservar» y esperas dos segundos. ¿Qué se ve?",
   "opciones": [
     "Solo «¡Reserva confirmada!»",
     "«Comprobando plazas…» y «¡Reserva confirmada!» a la vez",
@@ -347,7 +347,7 @@ Para tu componente no hay diferencia: espera con `await`, y si la promesa se rec
 {
   "tipo": "predice-el-resultado",
   "lenguaje": "jsx",
-  "codigo": "import { useState } from 'react'\n\nexport default function App() {\n  const [nombre, setNombre] = useState('')\n  const [estaVacio, setEstaVacio] = useState(true)\n\n  function manejarCambio(e) {\n    setNombre(e.target.value)\n    setEstaVacio(e.target.value === '')\n  }\n\n  return (\n    <form onSubmit={(e) => e.preventDefault()}>\n      <label>\n        Nombre\n        <input value={nombre} onChange={manejarCambio} />\n      </label>\n      <button type=\"button\" onClick={() => setNombre('')}>\n        Borrar\n      </button>\n      <button disabled={estaVacio}>Reservar</button>\n    </form>\n  )\n}\n\n// Escribes «Marta» y pulsas «Borrar». ¿Cómo queda «Reservar»?",
+  "codigo": "import { useState } from 'react'\n\nexport default function App() {\n  const [nombre, setNombre] = useState('')\n  const [estaVacio, setEstaVacio] = useState(true)\n\n  function manejarCambio(e) {\n    setNombre(e.target.value)\n    setEstaVacio(e.target.value.trim() === '')\n  }\n\n  return (\n    <form onSubmit={(e) => e.preventDefault()}>\n      <label>\n        Nombre\n        <input value={nombre} onChange={manejarCambio} />\n      </label>\n      <button type=\"button\" onClick={() => setNombre('')}>\n        Borrar\n      </button>\n      <button disabled={estaVacio}>Reservar</button>\n    </form>\n  )\n}\n\n// Escribes «Marta» y pulsas «Borrar». ¿Cómo queda «Reservar»?",
   "opciones": [
     "Desactivado, porque el nombre está vacío",
     "Activado, aunque el nombre está vacío",

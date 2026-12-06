@@ -362,7 +362,7 @@ A partir de aquí, casi todo lo que aprendas de React se puede dibujar sobre el 
     },
     {
       "titulo": "Un render arrastra a su rama",
-      "texto": "Cuando un componente se renderiza, React ejecuta también todo lo que tiene debajo, pero nada de lo que tiene encima o al lado. Dónde vive cada estado decide cuánto trabajo cuesta cambiarlo: lecciones 17 y 66."
+      "texto": "Cuando un componente se renderiza, React ejecuta también lo que él mismo pone debajo en su JSX, pero nada de lo que tiene encima o al lado. Lo que le llega ya creado como children no se vuelve a ejecutar si solo se renderiza él. Dónde vive cada estado decide cuánto trabajo cuesta cambiarlo: lecciones 17 y 66."
     },
     {
       "titulo": "El estado vive en una posición",
@@ -399,7 +399,7 @@ A partir de aquí, casi todo lo que aprendas de React se puede dibujar sobre el 
 
 **Guardar algo que quieres conservar en una rama que desaparece.** Si un componente sale del árbol, su estado se pierde, como la velocidad del reproductor. Si lo necesitas después, o lo guardas más arriba, en un componente que no desaparece (lección 25), o lo escondes en vez de quitarlo, como en la versión con `hidden`. React tiene incluso un componente pensado para esconder sin perder el estado, `<Activity>`, que verás en la lección 54.
 
-**Importar «por si acaso».** Cada `import` añade una rama al árbol de módulos, y esa rama viaja en el bundle aunque el componente no se renderice nunca.
+**Importar «por si acaso».** Cada `import` añade una rama al árbol de módulos. Si importas un componente y no lo usas en ningún sitio, Vite lo quita al construir (el tree shaking de antes), aunque se queda lo que su archivo hace solo al cargarse, como importar su CSS. Pero si aparece en tu código, aunque sea detrás de una condición que nunca se cumple, viaja entero en el bundle. Lo que solo hace falta a veces se carga bajo demanda con `lazy` (lección 50).
 
 ```laboratorio
 {

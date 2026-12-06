@@ -32,7 +32,7 @@ En este concurso de tortillas de las fiestas, un botón suma un voto a cada una 
   "archivos": [
     {
       "nombre": "App.jsx",
-      "codigo": "import { useState } from 'react'\nimport './estilos.css'\n\nfunction Marcador({ tortilla, votos }) {\n  console.log('Render de Marcador:', tortilla)\n  return <p>{tortilla}: {votos} votos</p>\n}\n\nexport default function Concurso() {\n  const [conCebolla, setConCebolla] = useState(0)\n  const [sinCebolla, setSinCebolla] = useState(0)\n  const [papeletas, setPapeletas] = useState(0)\n  console.log('Render de Concurso')\n\n  function manejarVoto() {\n    setConCebolla(conCebolla + 1)\n    setSinCebolla(sinCebolla + 1)\n    setPapeletas(papeletas + 1)\n    console.log('Fin del manejador')\n  }\n\n  return (\n    <main>\n      <h1>Concurso de tortillas</h1>\n      <Marcador tortilla=\"Con cebolla\" votos={conCebolla} />\n      <Marcador tortilla=\"Sin cebolla\" votos={sinCebolla} />\n      <p>Papeletas: {papeletas}</p>\n      <button onClick={manejarVoto}>Votar a las dos</button>\n    </main>\n  )\n}\n"
+      "codigo": "import { useState } from 'react'\nimport './estilos.css'\n\nfunction Marcador({ tortilla, votos }) {\n  console.log('Render de Marcador:', tortilla)\n  return <p>{tortilla} · votos: {votos}</p>\n}\n\nexport default function Concurso() {\n  const [conCebolla, setConCebolla] = useState(0)\n  const [sinCebolla, setSinCebolla] = useState(0)\n  const [papeletas, setPapeletas] = useState(0)\n  console.log('Render de Concurso')\n\n  function manejarVoto() {\n    setConCebolla(conCebolla + 1)\n    setSinCebolla(sinCebolla + 1)\n    setPapeletas(papeletas + 1)\n    console.log('Fin del manejador')\n  }\n\n  return (\n    <main>\n      <h1>Concurso de tortillas</h1>\n      <Marcador tortilla=\"Con cebolla\" votos={conCebolla} />\n      <Marcador tortilla=\"Sin cebolla\" votos={sinCebolla} />\n      <p>Papeletas: {papeletas}</p>\n      <button onClick={manejarVoto}>Votar a las dos</button>\n    </main>\n  )\n}\n"
     },
     {
       "nombre": "estilos.css",
@@ -425,7 +425,7 @@ Con `useState` pasa lo mismo: una función como valor inicial se toma como funci
 
 ## Ejercicios
 
-La Pizzería Vesubio tiene un panel en la cocina. «Un pedido» suma uno; «Mesa de tres» reutiliza esa misma función tres veces; y «Pedido por teléfono» deja la llamada en espera un segundo, mientras se confirma, y después pasa el pedido a cocina. Pruébalo antes de tocar nada: la mesa de tres solo suma uno, y si pulsas el teléfono y en seguida la mesa de tres, al cabo de un segundo la cocina pierde pedidos y las llamadas en espera se quedan en -1.
+La Pizzería Vesubio tiene un panel en la cocina. «Un pedido» suma uno; «Mesa de tres» reutiliza esa misma función tres veces; y «Pedido por teléfono» deja la llamada en espera un segundo, mientras se confirma, y después pasa el pedido a cocina. Pruébalo antes de tocar nada: la mesa de tres solo suma uno; un segundo después de pulsar el teléfono, las llamadas en espera bajan a -1; y si en ese segundo pulsas también la mesa de tres, la cocina pierde pedidos.
 
 ```laboratorio
 {
