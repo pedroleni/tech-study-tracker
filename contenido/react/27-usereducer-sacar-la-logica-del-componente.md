@@ -457,7 +457,7 @@ Este es el seguimiento de un pedido a domicilio. Las transiciones están escrita
 }
 ```
 
-Prueba a pulsar «Marcar como entregado» nada más empezar, o «Cancelar» con el repartidor en camino: el texto no cambia y el historial tampoco. Mira entonces el panel «Árbol de renders»: `App` sale **sin cambios**, y el resumen del commit dice «0 renderizados» y «0 cambios en el DOM». El reductor ha devuelto el mismo objeto, y React no ha tenido nada que aplicar. Compáralo con una acción válida, que deja `App` en ámbar con el motivo «cambió su estado».
+Prueba a pulsar «Marcar como entregado» nada más empezar, o «Cancelar» con el repartidor en camino: el texto no cambia y el historial tampoco. Mira entonces el panel «Árbol de renders»: `App` sale **sin cambios**, y el resumen del commit dice «0 renderizados» y «0 cambios en el DOM». Por dentro, React sí ha llamado a `App` para ejecutar el reductor, pero al ver que devolvía el mismo objeto se ha parado ahí: no lo cuenta como render, no renderiza a sus hijos y no ha tenido nada que aplicar. Compáralo con una acción válida, que deja `App` en ámbar con el motivo «cambió su estado».
 
 En una interfaz de verdad también desactivarías los botones que no tocan, pero **calculándolo con la misma tabla**: `const permitidas = Object.keys(TRANSICIONES[pedido.fase])`. Así los botones y el reductor no pueden llevarse la contraria, y el reductor protege el estado aunque la acción llegue de otro sitio: un temporizador, la respuesta de un servidor o un componente que alguien añada dentro de un año. Lo practicarás en los ejercicios.
 
@@ -736,7 +736,7 @@ Es decir: demasiados renders seguidos; React limita su número para no entrar en
 
 ## Ejercicios
 
-El primero es el de la mudanza al revés: los manejadores ya despachan sus acciones (paso 1 hecho) y te toca escribir el reductor. En la frutería, añadir dos veces el mismo producto debería sumar una unidad a su línea, y no crear otra.
+El primero es el de la mudanza al revés: los manejadores ya despachan sus acciones (paso 1 hecho) y te toca escribir el reductor. En la frutería, añadir dos veces el mismo producto debería sumar una unidad a su línea, y no crear otra. Mientras no lo arregles, la consola avisará de dos elementos con la misma key al añadir un producto repetido: es el mismo fallo, dos líneas con el mismo id.
 
 ```laboratorio
 {

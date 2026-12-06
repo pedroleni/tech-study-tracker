@@ -73,7 +73,7 @@ El árbol tiene **dos** `ContadorVueltas`, y en cada clic solo el segundo sale c
 }
 ```
 
-React no guarda el estado en la función `ContadorVueltas`, ni en la etiqueta, ni en la variable `contador`. Lo guarda él mismo y lo asocia a **cada posición** del árbol de renderizado: «el `ContadorVueltas` que es el primer hijo de `App`» y «el que es el segundo». En cada render compara el árbol nuevo con el anterior, posición a posición, para saber qué estado le corresponde a quién.
+React no guarda el estado en la función `ContadorVueltas`, ni en la etiqueta, ni en la variable `contador`. Lo guarda él mismo y lo asocia a **cada posición** del árbol de renderizado: «el primer `ContadorVueltas` que pinta `App`» y «el segundo» (en el DOM son hijos de `main`, detrás del `h1`; este árbol solo dibuja componentes). En cada render compara el árbol nuevo con el anterior, posición a posición, para saber qué estado le corresponde a quién.
 
 De ahí sale la regla de toda la lección: **React conserva el estado de un componente mientras siga renderizándose en la misma posición del árbol. Si desaparece de ahí, o en su sitio aparece otro tipo de componente, su estado se destruye.** Lo de desaparecer ya lo conoces del reproductor de la lección 13: lo que sale del árbol pierde su estado, y si vuelve, empieza de cero. Ahora toca ver qué cuenta como «la misma posición».
 

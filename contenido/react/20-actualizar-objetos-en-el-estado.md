@@ -238,7 +238,7 @@ Y ahora, el orden del spread:
 }
 ```
 
-Un detalle si usas la forma con función de la lección 19: el objeto va entre paréntesis, `setFicha((f) => ({ ...f, instrumento: 'Violín' }))`. Sin ellos, las llaves se leerían como el cuerpo de la función flecha, que devolvería `undefined`.
+Un detalle si usas la forma con función de la lección 19: el objeto va entre paréntesis, `setFicha((f) => ({ ...f, instrumento: 'Violín' }))`. Sin ellos, las llaves se leerían como el cuerpo de la función flecha, y `...f` suelto dentro de ese cuerpo ni siquiera compila: el editor de esta web lo marca con *«Unexpected token, expected ","»*.
 
 ## Un manejador para todos los campos: `[e.target.name]`
 

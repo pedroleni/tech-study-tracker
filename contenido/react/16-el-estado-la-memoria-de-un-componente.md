@@ -461,7 +461,7 @@ La solución es pasarle a `useState` **la función**, no su resultado. Si recibe
     },
     {
       "fragmento": "() => prepararMazo(VOCABULARIO)",
-      "nota": "Una función flecha que la llama: lo mismo, y es la forma de hacerlo cuando la función necesita argumentos. Es la que verás más a menudo."
+      "nota": "Una función flecha que la llama: lo mismo, y es la forma de hacerlo cuando la función necesita argumentos (aquí, si prepararMazo recibiera el vocabulario en vez de leer la constante). Es la que verás más a menudo."
     }
   ]
 }
@@ -525,7 +525,7 @@ Que puedas guardar algo en el estado no significa que debas. Cada estado es un d
 {
   "tipo": "predice-el-resultado",
   "lenguaje": "jsx",
-  "codigo": "function Marcador() {\n  const [aciertos, setAciertos] = useState(0)\n  const [fallos, setFallos] = useState(0)\n  const [respondidas, setRespondidas] = useState(0)\n\n  function manejarAcierto() {\n    setAciertos(aciertos + 1)\n    setRespondidas(respondidas + 1)\n  }\n\n  function manejarFallo() {\n    setFallos(fallos + 1)\n    setRespondidas(respondidas + 1)\n  }\n\n  return (\n    <p>\n      {aciertos} aciertos y {fallos} fallos de {respondidas} respondidas\n    </p>\n  )\n}\n\n// ¿Cuál de los tres estados sobra?",
+  "codigo": "function Marcador() {\n  const [aciertos, setAciertos] = useState(0)\n  const [fallos, setFallos] = useState(0)\n  const [respondidas, setRespondidas] = useState(0)\n\n  function manejarAcierto() {\n    setAciertos(aciertos + 1)\n    setRespondidas(respondidas + 1)\n  }\n\n  function manejarFallo() {\n    setFallos(fallos + 1)\n    setRespondidas(respondidas + 1)\n  }\n\n  return (\n    <p>\n      Aciertos: {aciertos} · Fallos: {fallos} · Respondidas: {respondidas}\n    </p>\n  )\n}\n\n// ¿Cuál de los tres estados sobra?",
   "opciones": [
     "aciertos",
     "fallos",
