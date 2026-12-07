@@ -307,7 +307,7 @@ Antes de convertir nada en estado, comprueba que la lista está **completa**, qu
 {
   "tipo": "react-en-vivo",
   "titulo": "¿Bastan esos datos? Pruébalo con constantes",
-  "consigna": "Cambia los valores de las tres constantes de Tienda.jsx: busqueda = 'de', categoria = 'Libros', soloDisponibles = true... La lista y el recuento se ponen al día solos. Con esos tres valores y el catálogo se puede pintar cualquier resultado del buscador: la representación está completa. Los campos de Filtros todavía no se enteran; eso es cosa del paso 4.",
+  "consigna": "Cambia los valores de las tres constantes de Tienda.jsx, de uno en uno: primero categoria = 'Libros', después soloDisponibles = true y por último busqueda = 'radio'... La lista y el recuento se ponen al día solos. Con esos tres valores y el catálogo se puede pintar cualquier resultado del buscador: la representación está completa. Los campos de Filtros todavía no se enteran; eso es cosa del paso 4.",
   "archivos": [
     {
       "nombre": "App.jsx",

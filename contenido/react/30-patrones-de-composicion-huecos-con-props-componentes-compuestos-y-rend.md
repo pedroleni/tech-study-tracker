@@ -86,7 +86,7 @@ Esta es la tarjeta de la alfarería rehecha con cuatro huecos: `cabecera`, `chil
 Cuatro detalles de esta tarjeta que vas a repetir en cualquier componente con huecos:
 
 - **Un hueco admite cualquier cosa que React sepa pintar**: un elemento, un fragmento con varios (la cabecera del cuenco lleva título e insignia), un texto (`cabecera="Novedades"` también valdría) o nada.
-- **El componente decide si pinta el envoltorio.** El aviso de agosto no tiene ni `pie` ni `acciones`, así que `(pie || acciones) && ...` no pinta el `<footer>` y no queda una raya vacía al final. Para comprobar si un hueco viene vacío valen las precauciones de la lección 9: un `0` o un array vacío también cuentan como contenido.
+- **El componente decide si pinta el envoltorio.** El aviso de agosto no tiene ni `pie` ni `acciones`, así que `(pie || acciones) && ...` no pinta el `<footer>` y no queda una raya vacía al final. Para comprobar si un hueco viene vacío valen las precauciones de la lección 9, con un matiz: un array vacío es verdadero y cuenta como contenido (pintaría un `<footer>` vacío), mientras que un `0` es falso y, si `acciones` tampoco trae nada, `(pie || acciones)` lo da por vacío y no se vería. Si un hueco puede traer un `0`, pregunta por `pie != null`.
 - **Se le puede dar un valor por defecto**, como a cualquier prop: `function TarjetaPieza({ cabecera = <h2>Sin título</h2>, ... })`. Solo se usa cuando el hueco llega como `undefined`.
 - **Lo que va en un hueco lo escribe el padre, con sus variables a mano.** El botón del curso usa `plazas` y `setPlazas`, que son de `App`, y la tarjeta no ha tenido que recibir ni la cesta ni un `onAnadir`. Es el mismo truco que en la lección 9 evitaba pasar props de largo, y el que react.dev recomienda probar antes de recurrir al contexto (lección 28).
 
@@ -551,7 +551,7 @@ Un componente que se usa en un solo sitio no necesita nada de esto: unas props b
 {
   "tipo": "react-en-vivo",
   "titulo": "Unas pestañas fuera de su sitio",
-  "consigna": "La vista previa muestra el error que lanza usePestanas. Mira dónde está Pestanas.Lista en App.jsx y arréglalo moviéndola dentro de Pestanas.",
+  "consigna": "La vista previa muestra el error que lanza usePestanas. Lo lanza una Pestanas.Pestana, porque Lista no lee el contexto, pero la culpa es de dónde está su Pestanas.Lista: búscala en App.jsx y arréglalo moviéndola dentro de Pestanas.",
   "archivos": [
     {
       "nombre": "App.jsx",
@@ -577,9 +577,10 @@ Un componente que se usa en un solo sitio no necesita nada de esto: unas props b
 
 ```text
 Functions are not valid as a React child. This may happen if you return TituloPieza instead of <TituloPieza /> from render. Or maybe you meant to call this function rather than return it.
+  <header>{TituloPieza}</header>
 ```
 
-Es decir: «Las funciones no son hijos válidos. Puede que hayas devuelto `TituloPieza` en vez de `<TituloPieza />`». Un hueco recibe JSX: `cabecera={<TituloPieza />}`.
+Es decir: «Las funciones no son hijos válidos. Puede que hayas devuelto `TituloPieza` en vez de `<TituloPieza />`». La última línea señala dónde está: dentro del `<header>`. Un hueco recibe JSX: `cabecera={<TituloPieza />}`.
 
 **Olvidar la `key` de la lista que pinta una render prop.** Si `ListaPaginada` hiciera `visibles.map((e) => renderElemento(e))`, cada elemento que devuelve la función sería un hijo de una lista sin `key`, y React avisaría en la consola:
 
