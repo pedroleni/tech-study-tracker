@@ -19,10 +19,19 @@ import { videosValidos } from '@/lib/videos'
 import type { Leccion, Technology } from '@/types'
 
 // Estado de la ventana de vídeo. Vive en la página, así que se desmonta al navegar.
-function useVideoLeccion(valor: unknown) {
+function useVideoLeccion(leccion: Leccion | undefined) {
+  const leccionId = leccion?.id
+  const valor = leccion?.videos
   const videos = useMemo(() => videosValidos(valor), [valor])
   const [abierto, setAbierto] = useState(false)
   const [minimizado, setMinimizado] = useState(false)
+  // Al cambiar de lección la ventana se cierra (ajuste durante el render, sin efecto).
+  const [idPrevio, setIdPrevio] = useState(leccionId)
+  if (idPrevio !== leccionId) {
+    setIdPrevio(leccionId)
+    setAbierto(false)
+    setMinimizado(false)
+  }
   return {
     videos,
     hay: videos.length > 0,
@@ -71,7 +80,7 @@ export function LeccionPage() {
     () => dividirEnSecciones(leccion?.contenido ?? ''),
     [leccion?.contenido],
   )
-  const video = useVideoLeccion(leccion?.videos)
+  const video = useVideoLeccion(leccion)
 
   if (loading) return <p role="status">Cargando lección…</p>
   if (failed) {

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { axe } from 'vitest-axe'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -96,9 +96,11 @@ vi.mock('@/lib/hooks/useLecciones', () => ({
   }),
 }))
 vi.mock('@/lib/hooks/useLeccion', () => ({
-  useLeccion: () => ({
+  useLeccion: ({ slug }: { slug: string }) => ({
     data: {
       ...leccion,
+      id: slug === 'hooks' ? leccion.id : `leccion-${slug}`,
+      slug,
       contenido: state.leccionContenido,
       status: state.leccionStatus,
       videos: state.leccionVideos,
@@ -211,7 +213,15 @@ describe('public and account pages', () => {
       render(
         <MemoryRouter initialEntries={['/tecnologias/technology-1/hooks']}>
           <Routes>
-            <Route path="/tecnologias/:id/:leccionSlug" element={<LeccionPage />} />
+            <Route
+              path="/tecnologias/:id/:leccionSlug"
+              element={
+                <>
+                  <Link to="/tecnologias/technology-1/otra">Ir a otra lección</Link>
+                  <LeccionPage />
+                </>
+              }
+            />
           </Routes>
         </MemoryRouter>,
       )
@@ -246,6 +256,18 @@ describe('public and account pages', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ver vídeo' }))
       fireEvent.click(screen.getByRole('button', { name: 'Ver vídeo' }))
       expect(screen.getAllByRole('region', { name: 'Vídeo de la lección' })).toHaveLength(1)
+    })
+
+    it('cierra la ventana al navegar a otra lección', () => {
+      state.leccionVideos = [video]
+      renderLeccion()
+      fireEvent.click(screen.getByRole('button', { name: 'Ver vídeo' }))
+      expect(screen.getByRole('region', { name: 'Vídeo de la lección' })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('link', { name: 'Ir a otra lección' }))
+
+      expect(screen.queryByRole('region', { name: 'Vídeo de la lección' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Ver vídeo' })).toBeInTheDocument()
     })
 
     it('restaura la ventana minimizada y la cierra', () => {
