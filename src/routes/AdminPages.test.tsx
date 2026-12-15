@@ -135,6 +135,7 @@ describe('admin pages', () => {
           orden: 10,
           status: 'borrador',
           esProyecto: true,
+          videos: [],
           createdAt: '2026-08-14T10:00:00.000Z',
           updatedAt: '2026-08-14T10:00:00.000Z',
         }}

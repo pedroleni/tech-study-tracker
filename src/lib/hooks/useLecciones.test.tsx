@@ -49,6 +49,7 @@ const newLeccion: NewLeccionInput = {
   contenido: '',
   orden: 10,
   esProyecto: false,
+  videos: [],
 }
 
 function createClient() {

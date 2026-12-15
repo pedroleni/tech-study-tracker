@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 
+import descripcionL14 from '@/test/fixtures/descripcion-youtube-l14.txt?raw'
 import { LeccionForm } from './LeccionForm'
 import { supabase } from '@/lib/supabaseClient'
 import type { Leccion } from '@/types'
@@ -27,6 +28,7 @@ function crearLeccionConImagen(): Leccion {
     orden: 10,
     status: 'borrador',
     esProyecto: false,
+    videos: [],
     createdAt: '2026-09-06T00:00:00.000Z',
     updatedAt: '2026-09-06T00:00:00.000Z',
   }
@@ -237,5 +239,116 @@ describe('LeccionForm — galería de imágenes', () => {
 
     await waitFor(() => expect(textarea.value).not.toContain(BLOQUE_IMAGEN))
     expect(textarea.value).toContain('Edición reciente')
+  })
+})
+
+describe('LeccionForm — vídeos de YouTube', () => {
+  const ID = 'IX6-BnBUtJA'
+
+  function conVideos(n: number): Leccion {
+    return {
+      ...crearLeccionConImagen(),
+      videos: Array.from({ length: n }, () => ({
+        youtubeId: ID,
+        titulo: 'Intro',
+        capitulos: [
+          { segundos: 0, titulo: 'Inicio' },
+          { segundos: 75, titulo: 'Después' },
+        ],
+      })),
+    }
+  }
+
+  async function pegar(campo: HTMLElement, texto: string) {
+    fireEvent.change(campo, { target: { value: texto } })
+  }
+
+  it('abre el formulario con el enlace y los capítulos de la lección', () => {
+    render(<LeccionForm leccion={conVideos(1)} pending={false} onSubmit={vi.fn()} />)
+    expect(screen.getByLabelText('Enlace del vídeo 1')).toHaveValue(`https://youtu.be/${ID}`)
+    expect(screen.getByLabelText('Título del vídeo 1')).toHaveValue('Intro')
+    expect(screen.getByLabelText('Capítulos del vídeo 1')).toHaveValue('0:00 Inicio\n1:15 Después')
+  })
+
+  it('al pegar la descripción completa guarda solo los capítulos', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(<LeccionForm leccion={conVideos(1)} pending={false} onSubmit={onSubmit} />)
+    await pegar(screen.getByLabelText('Capítulos del vídeo 1'), descripcionL14)
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    const capitulos = onSubmit.mock.calls[0][0].videos[0].capitulos
+    expect(capitulos).toHaveLength(22)
+    expect(capitulos[0].segundos).toBe(0)
+    expect(capitulos.every((c: { titulo: string }) => c.titulo.length > 0)).toBe(true)
+  })
+
+  it('un enlace inválido muestra el error y no envía', async () => {
+    const onSubmit = vi.fn()
+    render(<LeccionForm leccion={conVideos(1)} pending={false} onSubmit={onSubmit} />)
+    await pegar(screen.getByLabelText('Enlace del vídeo 1'), 'https://ejemplo.com/x')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findAllByText('No reconozco este enlace de YouTube.')).not.toHaveLength(0)
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('con texto sin capítulos muestra el error; vacío es válido', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(<LeccionForm leccion={conVideos(1)} pending={false} onSubmit={onSubmit} />)
+    await pegar(screen.getByLabelText('Capítulos del vídeo 1'), 'solo texto')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(
+      await screen.findAllByText('No encuentro capítulos con el formato 0:00 Título.'),
+    ).not.toHaveLength(0)
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    await act(async () => {
+      await pegar(screen.getByLabelText('Capítulos del vídeo 1'), '')
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    })
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0].videos[0].capitulos).toEqual([])
+  })
+
+  it('quitar el único vídeo envía videos vacío', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(<LeccionForm leccion={conVideos(1)} pending={false} onSubmit={onSubmit} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar vídeo 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0].videos).toEqual([])
+  })
+
+  it('el título vacío se envía como undefined', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(<LeccionForm leccion={conVideos(1)} pending={false} onSubmit={onSubmit} />)
+    await pegar(screen.getByLabelText('Título del vídeo 1'), '  ')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0].videos[0].titulo).toBeUndefined()
+  })
+
+  it('la sección de vídeos no tiene violaciones de accesibilidad, ni con un error visible', async () => {
+    const { container } = render(
+      <LeccionForm leccion={conVideos(2)} pending={false} onSubmit={vi.fn()} />,
+    )
+    const sinError = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(sinError.violations).toEqual([])
+
+    await pegar(screen.getByLabelText('Enlace del vídeo 1'), 'https://ejemplo.com/x')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await screen.findAllByText('No reconozco este enlace de YouTube.')
+    const conError = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(conError.violations).toEqual([])
+  })
+
+  it('con 4 vídeos «Añadir vídeo» está desactivado', () => {
+    render(<LeccionForm leccion={conVideos(4)} pending={false} onSubmit={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Añadir vídeo' })).toBeDisabled()
+  })
+
+  it('«Añadir vídeo» añade una fila con las etiquetas numeradas', () => {
+    render(<LeccionForm pending={false} onSubmit={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir vídeo' }))
+    expect(screen.getByLabelText('Enlace del vídeo 1')).toBeInTheDocument()
   })
 })

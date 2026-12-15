@@ -10,6 +10,7 @@ import type {
   UserLeccionProgress,
   UserTechnologyProgress,
 } from '@/types'
+import { videosValidos } from '@/lib/videos'
 
 // Fila cruda tal como la devuelve Supabase (snake_case, sin validar).
 interface CategoryRow {
@@ -49,6 +50,7 @@ export interface LeccionResumenRow {
 
 interface LeccionRow extends LeccionResumenRow {
   contenido: string
+  videos: unknown
 }
 
 export interface ProyectoRow extends LeccionResumenRow {
@@ -126,6 +128,7 @@ export function mapLeccion(row: LeccionRow): Leccion {
   return {
     ...mapLeccionResumen(row),
     contenido: row.contenido,
+    videos: videosValidos(row.videos),
   }
 }
 
@@ -219,12 +222,13 @@ export type NewLeccionInput = Pick<
   | 'contenido'
   | 'orden'
   | 'esProyecto'
+  | 'videos'
 >
 
 export type LeccionPatch = Partial<
   Pick<
     Leccion,
-    'slug' | 'modulo' | 'titulo' | 'resumen' | 'contenido' | 'orden' | 'status' | 'esProyecto'
+    'slug' | 'modulo' | 'titulo' | 'resumen' | 'contenido' | 'orden' | 'status' | 'esProyecto' | 'videos'
   >
 >
 

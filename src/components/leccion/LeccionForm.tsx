@@ -11,7 +11,9 @@ import { leccionSchema, type LeccionFields } from '@/components/leccion/leccionF
 import { useImagenesLeccionForm } from '@/components/leccion/useImagenesLeccionForm'
 import { Button } from '@/components/ui/button'
 import { extraerImagenesDeLaboratorio } from '@/lib/utils/extraerImagenesDeLaboratorio'
-import type { Leccion } from '@/types'
+import { VideosLeccionForm } from '@/components/leccion/VideosLeccionForm'
+import { extraerYoutubeId, formatearCapitulos, parsearCapitulos } from '@/lib/videos'
+import type { Leccion, VideoLeccion } from '@/types'
 
 export interface LeccionFormValues {
   slug: string
@@ -22,6 +24,7 @@ export interface LeccionFormValues {
   orden: number
   status: Leccion['status']
   esProyecto: boolean
+  videos: VideoLeccion[]
 }
 
 function slugify(value: string) {
@@ -44,6 +47,11 @@ function defaults(leccion?: Leccion): LeccionFields {
         orden: leccion.orden,
         status: leccion.status,
         esProyecto: leccion.esProyecto,
+        videos: leccion.videos.map((v) => ({
+          enlace: `https://youtu.be/${v.youtubeId}`,
+          titulo: v.titulo ?? '',
+          capitulos: formatearCapitulos(v.capitulos),
+        })),
       }
     : {
         modulo: '',
@@ -53,7 +61,33 @@ function defaults(leccion?: Leccion): LeccionFields {
         orden: 10,
         status: 'borrador',
         esProyecto: false,
+        videos: [],
       }
+}
+
+type ResultadoVideos =
+  | { ok: true; videos: VideoLeccion[] }
+  | { ok: false; campo: `videos.${number}.${'enlace' | 'capitulos'}`; mensaje: string }
+
+function convertirVideos(filas: LeccionFields['videos']): ResultadoVideos {
+  const videos: VideoLeccion[] = []
+  for (const [i, fila] of filas.entries()) {
+    const youtubeId = extraerYoutubeId(fila.enlace)
+    if (!youtubeId) {
+      return { ok: false, campo: `videos.${i}.enlace`, mensaje: 'No reconozco este enlace de YouTube.' }
+    }
+    const capitulos = parsearCapitulos(fila.capitulos)
+    if (fila.capitulos.trim() && capitulos.length === 0) {
+      return {
+        ok: false,
+        campo: `videos.${i}.capitulos`,
+        mensaje: 'No encuentro capítulos con el formato 0:00 Título.',
+      }
+    }
+    const titulo = fila.titulo.trim()
+    videos.push({ youtubeId, ...(titulo && { titulo }), capitulos })
+  }
+  return { ok: true, videos }
 }
 
 function textoBotonSubmit(pending: boolean, editing: boolean) {
@@ -118,10 +152,18 @@ export function LeccionForm({
       return
     }
 
+    const videos = convertirVideos(result.data.videos)
+    if (!videos.ok) {
+      setError(videos.campo, { message: videos.mensaje }, { shouldFocus: true })
+      setSubmitError(videos.mensaje)
+      return
+    }
+
     setSubmitError('')
     try {
       await onSubmit({
         ...result.data,
+        videos: videos.videos,
         slug,
         modulo: result.data.modulo.trim() || null,
       })
@@ -149,6 +191,8 @@ export function LeccionForm({
         imagenes={imagenes}
         gestionImagenes={gestionImagenes}
       />
+
+      <VideosLeccionForm control={control} register={register} errors={formState.errors} />
 
       <p aria-live="polite" className="text-sm text-destructive">
         {submitError}

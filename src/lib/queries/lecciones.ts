@@ -26,6 +26,7 @@ function toNewLeccionPayload(input: NewLeccionInput) {
     contenido: input.contenido,
     orden: input.orden,
     es_proyecto: input.esProyecto,
+    videos: input.videos,
   }
 }
 
@@ -39,6 +40,7 @@ function toLeccionPatch(patch: LeccionPatch) {
     ...(patch.orden !== undefined && { orden: patch.orden }),
     ...(patch.status !== undefined && { status: patch.status }),
     ...(patch.esProyecto !== undefined && { es_proyecto: patch.esProyecto }),
+    ...(patch.videos !== undefined && { videos: patch.videos }),
   }
 }
 

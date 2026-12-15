@@ -1,0 +1,53 @@
+Para marcar un plato como agotado no vas a tocar ni una línea de JSX: cambias un dato y la carta cambia sola. Hoy juntamos todo el módulo 2 en un proyecto de verdad, la carta de un restaurante, con sus secciones, precios en euros, plato del día e índice de alérgenos. Y por el camino, tres sorpresas: un cero que se cuela, un aviso de keys y un descuento que se aplica dos veces.
+
+→ Lección escrita, con la carta paso a paso en un editor en vivo y comprobación automática:
+https://www.techstudytracker.com/tecnologias/9781e038-6545-4948-9478-05a57e66ecc2/proyecto-la-carta-de-un-restaurante
+
+→ Curso completo de React: https://www.youtube.com/playlist?list=PLAlUxtOTYgJg
+
+En esta lección:
+• Qué vamos a construir y las piezas de la carta
+• La ficha de un plato con props
+• Secciones que envuelven platos con children
+• ¿Dato o interfaz? La carta sale de los datos, con un map dentro de otro
+• Pasar el plato entero y la key en su sitio
+• Agotado, plato del día y vegetariano con renderizado condicional
+• El cero que se cuela en los alérgenos, y cómo evitarlo
+• Precios en euros con Intl.NumberFormat
+• El descuento de la fabada que StrictMode aplica dos veces
+• Calcula, no guardes: el índice de alérgenos que nunca se queda desfasado
+• El árbol de tu carta y los errores típicos
+
+Ejercicio: ponle a algunos platos un nivel de picante del 0 al 3 y enseña la etiqueta Picante solo cuando sea mayor que 0 (ojo con ese cero). Lo tienes en el enlace de la lección.
+
+Capítulos:
+0:00 Introducción
+0:38 Proyecto: la carta de un restaurante
+0:44 Qué vamos a construir
+1:33 Las piezas de la carta
+2:12 Paso 1: la ficha de un plato
+3:11 Paso 2: secciones que envuelven platos
+4:07 ¿Dato o interfaz?
+4:34 Paso 3: la carta sale de los datos
+5:50 Pasar el plato entero
+6:20 La lista de alérgenos
+6:50 La key, en su sitio
+7:14 Paso 4: Agotado, plato del día y vegetariano
+8:15 El cero de los alérgenos
+8:49 Paso 5: precios en euros
+9:51 Predice: el descuento de la fabada
+10:34 Calcula, no guardes
+11:14 Paso 6: la leyenda de alérgenos
+12:22 La leyenda reutiliza Seccion
+13:04 El árbol de tu carta
+13:59 Predice: los nodos de ListaAlergenos
+14:36 Errores típicos
+14:50 Resumen y ejercicio
+
+En el curso usamos React 19.3. En la siguiente lección empezamos el módulo 3: responder a eventos, por fin cosas que se pulsan. Suscríbete para no perdértela.
+
+Cuéntame en los comentarios: ¿qué plato le añadirías tú a la carta?
+
+React es una marca de su propietario. Este curso no está afiliado a Meta ni a la React Foundation.
+
+#react #javascript #reactjs

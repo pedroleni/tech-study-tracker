@@ -27,6 +27,7 @@ const leccionRow = {
   orden: 10,
   status: 'borrador' as const,
   es_proyecto: false,
+  videos: [],
   created_at: '2026-08-14T08:00:00.000Z',
   updated_at: '2026-08-14T08:00:00.000Z',
 }
@@ -42,6 +43,7 @@ const leccion = {
   orden: 10,
   status: 'borrador' as const,
   esProyecto: false,
+  videos: [],
   createdAt: '2026-08-14T08:00:00.000Z',
   updatedAt: '2026-08-14T08:00:00.000Z',
 }
@@ -69,6 +71,7 @@ const newLeccion: NewLeccionInput = {
   contenido: '# Fundamentos',
   orden: 10,
   esProyecto: false,
+  videos: [],
 }
 
 describe('lesson queries', () => {
@@ -142,7 +145,65 @@ describe('lesson queries', () => {
       contenido: '# Fundamentos',
       orden: 10,
       es_proyecto: false,
+      videos: [],
     })
+  })
+
+  it('createLeccion envía videos en el payload', async () => {
+    const single = vi.fn().mockResolvedValue({ data: leccionRow, error: null })
+    const select = vi.fn().mockReturnValue({ single })
+    const insert = vi.fn().mockReturnValue({ select })
+    supabaseMock.from.mockReturnValue({ insert })
+    const videos = [
+      { youtubeId: 'IX6-BnBUtJA', capitulos: [{ segundos: 0, titulo: 'Introducción' }] },
+    ]
+
+    await createLeccion({ ...newLeccion, videos })
+
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ videos }))
+  })
+
+  it('updateLeccion solo envía videos si viene en el patch', async () => {
+    const single = vi.fn().mockResolvedValue({ data: leccionRow, error: null })
+    const select = vi.fn().mockReturnValue({ single })
+    const eq = vi.fn().mockReturnValue({ select })
+    const update = vi.fn().mockReturnValue({ eq })
+    supabaseMock.from.mockReturnValue({ update })
+
+    await updateLeccion('leccion-1', { titulo: 'x' })
+    expect(update).toHaveBeenLastCalledWith({ titulo: 'x' })
+    expect(update.mock.calls[0][0]).not.toHaveProperty('videos')
+
+    await updateLeccion('leccion-1', { videos: [] })
+    expect(update).toHaveBeenLastCalledWith({ videos: [] })
+  })
+
+  it('mapLeccion devuelve [] si la fila trae videos null o no es array', async () => {
+    const maybeSingle = vi
+      .fn()
+      .mockResolvedValueOnce({ data: { ...leccionRow, videos: null }, error: null })
+      .mockResolvedValueOnce({ data: { ...leccionRow, videos: { a: 1 } }, error: null })
+    const eq = vi.fn().mockReturnValue({ maybeSingle })
+    supabaseMock.from.mockReturnValue({ select: vi.fn().mockReturnValue({ eq }) })
+
+    expect((await getLeccion({ id: 'leccion-1' }))?.videos).toEqual([])
+    expect((await getLeccion({ id: 'leccion-1' }))?.videos).toEqual([])
+  })
+
+  it('mapLeccion descarta los vídeos mal formados en vez de pasarlos tal cual', async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        ...leccionRow,
+        videos: [{ youtubeId: 'IX6-BnBUtJA' }, { youtubeId: 'corto' }, 7],
+      },
+      error: null,
+    })
+    const eq = vi.fn().mockReturnValue({ maybeSingle })
+    supabaseMock.from.mockReturnValue({ select: vi.fn().mockReturnValue({ eq }) })
+
+    expect((await getLeccion({ id: 'leccion-1' }))?.videos).toEqual([
+      { youtubeId: 'IX6-BnBUtJA', titulo: undefined, capitulos: [] },
+    ])
   })
 
   it('updates only supplied editable fields and never reparents the lesson', async () => {

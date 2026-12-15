@@ -31,6 +31,17 @@ export interface Technology {
   updatedAt: string
 }
 
+export interface CapituloVideo {
+  segundos: number
+  titulo: string
+}
+
+export interface VideoLeccion {
+  youtubeId: string
+  titulo?: string
+  capitulos: CapituloVideo[]
+}
+
 export interface Leccion {
   id: string
   technologyId: string
@@ -42,11 +53,12 @@ export interface Leccion {
   orden: number
   status: LeccionStatus
   esProyecto: boolean
+  videos: VideoLeccion[]
   createdAt: string
   updatedAt: string
 }
 
-export type LeccionResumen = Omit<Leccion, 'contenido'>
+export type LeccionResumen = Omit<Leccion, 'contenido' | 'videos'>
 
 export interface Proyecto extends LeccionResumen {
   technology: Pick<Technology, 'id' | 'name' | 'icon' | 'status'>
