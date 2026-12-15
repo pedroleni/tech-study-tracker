@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   leccionStatus: 'publicado' as 'borrador' | 'publicado',
   setProgress: vi.fn(),
   setLeccionProgress: vi.fn(),
+  leccionVideos: [] as unknown[],
   leccionContenido:
     '# Efectos\n\nTexto seguro <script>alert(1)</script>\n\n![Píxel remoto](https://tracker.example/pixel.gif)',
 }))
@@ -100,6 +101,7 @@ vi.mock('@/lib/hooks/useLeccion', () => ({
       ...leccion,
       contenido: state.leccionContenido,
       status: state.leccionStatus,
+      videos: state.leccionVideos,
     },
     isLoading: false,
     isError: false,
@@ -142,6 +144,8 @@ describe('public and account pages', () => {
     state.leccionStatus = 'publicado'
     state.setProgress.mockClear()
     state.setLeccionProgress.mockClear()
+    state.leccionVideos = []
+    document.querySelectorAll('script[src*="iframe_api"]').forEach((el) => el.remove())
     state.leccionContenido =
       '# Efectos\n\nTexto seguro <script>alert(1)</script>\n\n![Píxel remoto](https://tracker.example/pixel.gif)'
   })
@@ -200,6 +204,63 @@ describe('public and account pages', () => {
       rules: { 'color-contrast': { enabled: false } },
     })
     expect(results.violations).toEqual([])
+  })
+
+  describe('botón «Ver vídeo»', () => {
+    const renderLeccion = () =>
+      render(
+        <MemoryRouter initialEntries={['/tecnologias/technology-1/hooks']}>
+          <Routes>
+            <Route path="/tecnologias/:id/:leccionSlug" element={<LeccionPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+    const video = { youtubeId: 'dQw4w9WgXcQ', titulo: 'Parte 1', capitulos: [] }
+
+    it('no aparece sin vídeos', () => {
+      renderLeccion()
+      expect(screen.queryByRole('button', { name: 'Ver vídeo' })).not.toBeInTheDocument()
+    })
+
+    it('no aparece si los vídeos son inválidos', () => {
+      state.leccionVideos = [{ youtubeId: 'xx' }]
+      renderLeccion()
+      expect(screen.queryByRole('button', { name: 'Ver vídeo' })).not.toBeInTheDocument()
+    })
+
+    it('no carga la API de YouTube hasta pulsar y monta la ventana al pulsar', () => {
+      state.leccionVideos = [video]
+      renderLeccion()
+      expect(document.querySelector('script[src*="iframe_api"]')).toBeNull()
+      expect(screen.queryByRole('region', { name: 'Vídeo de la lección' })).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ver vídeo' }))
+
+      expect(screen.getByRole('region', { name: 'Vídeo de la lección' })).toBeInTheDocument()
+      expect(document.querySelector('script[src*="iframe_api"]')).not.toBeNull()
+    })
+
+    it('pulsarlo con la ventana abierta no la duplica', () => {
+      state.leccionVideos = [video]
+      renderLeccion()
+      fireEvent.click(screen.getByRole('button', { name: 'Ver vídeo' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Ver vídeo' }))
+      expect(screen.getAllByRole('region', { name: 'Vídeo de la lección' })).toHaveLength(1)
+    })
+
+    it('restaura la ventana minimizada y la cierra', () => {
+      state.leccionVideos = [video]
+      renderLeccion()
+      fireEvent.click(screen.getByRole('button', { name: 'Ver vídeo' }))
+      fireEvent.click(screen.getByRole('button', { name: /minimizar/i }))
+      expect(screen.getByRole('button', { name: /restaurar|maximizar/i })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ver vídeo' }))
+      expect(screen.getByRole('button', { name: /minimizar/i })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: /cerrar/i }))
+      expect(screen.queryByRole('region', { name: 'Vídeo de la lección' })).not.toBeInTheDocument()
+    })
   })
 
   it('renders inline Markdown in a section title without changing its anchor', () => {

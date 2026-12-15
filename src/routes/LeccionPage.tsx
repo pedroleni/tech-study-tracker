@@ -1,5 +1,5 @@
-import { ArrowLeft, Layers } from 'lucide-react'
-import { useMemo } from 'react'
+import { ArrowLeft, Layers, Play } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { CommentsSection } from '@/components/comment/CommentsSection'
@@ -7,6 +7,7 @@ import { SafeMarkdown } from '@/components/content/SafeMarkdown'
 import { TituloEnLinea } from '@/components/content/TituloEnLinea'
 import { BarraNavegacionLeccion } from '@/components/leccion/BarraNavegacionLeccion'
 import { RielSecciones } from '@/components/leccion/RielSecciones'
+import { VideoFlotante } from '@/components/leccion/video-flotante/VideoFlotante'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useLeccion } from '@/lib/hooks/useLeccion'
@@ -14,7 +15,46 @@ import { useLecciones } from '@/lib/hooks/useLecciones'
 import { useProfile } from '@/lib/hooks/useProfile'
 import { useTechnology } from '@/lib/hooks/useTechnologies'
 import { dividirEnSecciones, type SeccionLeccion } from '@/lib/utils/dividirEnSecciones'
+import { videosValidos } from '@/lib/videos'
 import type { Leccion, Technology } from '@/types'
+
+// Estado de la ventana de vídeo. Vive en la página, así que se desmonta al navegar.
+function useVideoLeccion(valor: unknown) {
+  const videos = useMemo(() => videosValidos(valor), [valor])
+  const [abierto, setAbierto] = useState(false)
+  const [minimizado, setMinimizado] = useState(false)
+  return {
+    videos,
+    hay: videos.length > 0,
+    visible: abierto && videos.length > 0,
+    minimizado,
+    setMinimizado,
+    ver: () => {
+      setAbierto(true)
+      setMinimizado(false)
+    },
+    cerrar: () => setAbierto(false),
+  }
+}
+
+function VentanaVideo({
+  video,
+  tituloLeccion,
+}: {
+  video: ReturnType<typeof useVideoLeccion>
+  tituloLeccion: string
+}) {
+  if (!video.visible) return null
+  return (
+    <VideoFlotante
+      videos={video.videos}
+      tituloLeccion={tituloLeccion}
+      minimizado={video.minimizado}
+      onMinimizar={video.setMinimizado}
+      onCerrar={video.cerrar}
+    />
+  )
+}
 
 export function LeccionPage() {
   const { id = '', leccionSlug = '' } = useParams()
@@ -31,6 +71,7 @@ export function LeccionPage() {
     () => dividirEnSecciones(leccion?.contenido ?? ''),
     [leccion?.contenido],
   )
+  const video = useVideoLeccion(leccion?.videos)
 
   if (loading) return <p role="status">Cargando lección…</p>
   if (failed) {
@@ -72,7 +113,13 @@ export function LeccionPage() {
           </div>
         )}
         <article className="space-y-8">
-          <CabeceraLeccion technology={technology} leccion={leccion} isAdmin={isAdmin} />
+          <CabeceraLeccion
+            technology={technology}
+            leccion={leccion}
+            isAdmin={isAdmin}
+            hayVideo={video.hay}
+            onVerVideo={video.ver}
+          />
 
           <ContenidoLeccion leccion={leccion} secciones={secciones} />
 
@@ -85,6 +132,8 @@ export function LeccionPage() {
       </div>
 
       <CommentsSection leccionId={leccion.id} writable={writable} />
+
+      <VentanaVideo video={video} tituloLeccion={leccion.titulo} />
     </div>
   )
 }
@@ -93,9 +142,17 @@ interface PropiedadesCabeceraLeccion {
   technology: Technology
   leccion: Leccion
   isAdmin: boolean
+  hayVideo: boolean
+  onVerVideo(): void
 }
 
-function CabeceraLeccion({ technology, leccion, isAdmin }: PropiedadesCabeceraLeccion) {
+function CabeceraLeccion({
+  technology,
+  leccion,
+  isAdmin,
+  hayVideo,
+  onVerVideo,
+}: PropiedadesCabeceraLeccion) {
   return (
     <header className="space-y-4">
       <Link
@@ -122,14 +179,24 @@ function CabeceraLeccion({ technology, leccion, isAdmin }: PropiedadesCabeceraLe
             </p>
           )}
         </div>
-        {isAdmin && (
-          <Button asChild variant="outline">
-            <Link
-              to={`/admin/tecnologias/${technology.id}/lecciones/${leccion.id}/editar`}
-            >
-              Editar lección
-            </Link>
-          </Button>
+        {(hayVideo || isAdmin) && (
+          <div className="flex flex-wrap gap-2">
+            {hayVideo && (
+              <Button type="button" variant="outline" onClick={onVerVideo}>
+                <Play aria-hidden="true" className="size-4" />
+                Ver vídeo
+              </Button>
+            )}
+            {isAdmin && (
+              <Button asChild variant="outline">
+                <Link
+                  to={`/admin/tecnologias/${technology.id}/lecciones/${leccion.id}/editar`}
+                >
+                  Editar lección
+                </Link>
+              </Button>
+            )}
+          </div>
         )}
       </div>
       {leccion.status === 'borrador' && (
