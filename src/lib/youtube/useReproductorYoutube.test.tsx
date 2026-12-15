@@ -55,7 +55,9 @@ describe('cargarApiYoutube', () => {
     const { cargarApiYoutube } = await import('./api')
     const a = cargarApiYoutube()
     const b = cargarApiYoutube()
-    expect(document.querySelectorAll('script[src="https://www.youtube.com/iframe_api"]')).toHaveLength(1)
+    expect(
+      document.querySelectorAll('script[src="https://www.youtube.com/iframe_api"]'),
+    ).toHaveLength(1)
     let resuelta = false
     void Promise.all([a, b]).then(() => (resuelta = true))
     await Promise.resolve()
@@ -65,6 +67,22 @@ describe('cargarApiYoutube', () => {
     await a
     await b
     expect(previo).toHaveBeenCalledTimes(1)
+  })
+
+  it('rechaza si el script no carga y permite reintentar', async () => {
+    delete window.YT
+    const { cargarApiYoutube } = await import('./api')
+    const a = cargarApiYoutube()
+    const script = document.querySelector(
+      'script[src="https://www.youtube.com/iframe_api"]',
+    ) as HTMLScriptElement
+    script.onerror?.(new Event('error'))
+    await expect(a).rejects.toBeDefined()
+    expect(document.querySelector('script')).toBeNull()
+    void cargarApiYoutube().catch(() => {})
+    expect(
+      document.querySelectorAll('script[src="https://www.youtube.com/iframe_api"]'),
+    ).toHaveLength(1)
   })
 
   it('resuelve al instante si YT.Player ya existe', async () => {
@@ -79,7 +97,9 @@ async function montar(id = 'abc') {
   const contenedor = document.createElement('div')
   document.body.appendChild(contenedor)
   const ref = { current: contenedor }
-  const hook = renderHook(({ id }) => useReproductorYoutube(ref, id), { initialProps: { id } })
+  const hook = renderHook(({ id }) => useReproductorYoutube(ref, id), {
+    initialProps: { id },
+  })
   await act(async () => {
     await Promise.resolve()
     await Promise.resolve()
@@ -141,5 +161,34 @@ describe('useReproductorYoutube', () => {
     expect(Player).toHaveBeenCalledTimes(1)
     unmount()
     expect(jugador.destroy).toHaveBeenCalled()
+  })
+
+  it('no lanza si se salta o cambia de vídeo antes de onReady, y lo aplica al estar listo', async () => {
+    const { result, rerender } = await montar('abc')
+    expect(() => {
+      act(() => result.current.saltarA(10))
+      rerender({ id: 'xyz' })
+    }).not.toThrow()
+    expect(jugador.seekTo).not.toHaveBeenCalled()
+    expect(jugador.loadVideoById).not.toHaveBeenCalled()
+    act(() => opciones.events.onReady())
+    expect(jugador.loadVideoById).toHaveBeenCalledWith('xyz')
+  })
+
+  it('al cambiar de vídeo tras un error vuelve a no-error y reinicia segundos', async () => {
+    const { result, rerender } = await montar('abc')
+    act(() => opciones.events.onReady())
+    act(() => opciones.events.onStateChange({ data: 1 }))
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(result.current.segundos).toBe(42)
+    act(() => opciones.events.onError())
+    expect(result.current.estado).toBe('error')
+    rerender({ id: 'xyz' })
+    expect(result.current.estado).not.toBe('error')
+    expect(result.current.segundos).toBe(0)
+    act(() => opciones.events.onStateChange({ data: 3 }))
+    expect(result.current.estado).toBe('listo')
   })
 })

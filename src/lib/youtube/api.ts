@@ -35,7 +35,7 @@ let promesa: Promise<void> | null = null
 export function cargarApiYoutube(): Promise<void> {
   if (window.YT?.Player) return Promise.resolve()
   if (promesa) return promesa
-  promesa = new Promise<void>((resolve) => {
+  promesa = new Promise<void>((resolve, reject) => {
     const previo = window.onYouTubeIframeAPIReady
     window.onYouTubeIframeAPIReady = () => {
       previo?.()
@@ -44,6 +44,13 @@ export function cargarApiYoutube(): Promise<void> {
     const script = document.createElement('script')
     script.src = URL_API
     script.async = true
+    script.onerror = () => {
+      // Bloqueador, red caída o CSP: se limpia la caché para poder reintentar.
+      promesa = null
+      window.onYouTubeIframeAPIReady = previo
+      script.remove()
+      reject(new Error('No se pudo cargar la API de YouTube'))
+    }
     document.head.appendChild(script)
   })
   return promesa
