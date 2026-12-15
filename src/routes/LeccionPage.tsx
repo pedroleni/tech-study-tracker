@@ -19,7 +19,7 @@ import { videosValidos } from '@/lib/videos'
 import type { Leccion, Technology } from '@/types'
 
 // Estado de la ventana de vídeo. Vive en la página, así que se desmonta al navegar.
-function useVideoLeccion(leccion: Leccion | undefined) {
+function useVideoLeccion(leccion: Leccion | null | undefined) {
   const leccionId = leccion?.id
   const valor = leccion?.videos
   const videos = useMemo(() => videosValidos(valor), [valor])
