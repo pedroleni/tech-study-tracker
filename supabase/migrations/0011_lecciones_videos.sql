@@ -15,7 +15,10 @@ alter table public.lecciones
 -- (0004, ampliada en 0010), no es "todas menos las gestionadas por el
 -- servidor": una columna nueva que no se añada aquí queda invisible para
 -- admin aunque RLS ya lo permitiera. Se re-declaran las dos listas completas
--- porque `grant ... update (...)` sustituye la lista anterior, no la amplía.
+-- por simetría con 0010 y para que el resultado se lea de un vistazo: en
+-- Postgres `GRANT` sobre columnas suma permisos (no sustituye la lista
+-- anterior) y solo `REVOKE` los quita; el revoke previo deja el mismo
+-- resultado neto, que es añadir `videos`.
 revoke insert (technology_id, slug, modulo, titulo, resumen, contenido, orden, es_proyecto),
   update (slug, modulo, titulo, resumen, contenido, orden, status, es_proyecto)
   on table public.lecciones from authenticated;
