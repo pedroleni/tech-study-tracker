@@ -25,7 +25,7 @@ let Player: ReturnType<typeof vi.fn>
 beforeEach(() => {
   vi.resetModules()
   vi.useFakeTimers()
-  document.head.innerHTML = ''
+  document.head.replaceChildren()
   jugador = {
     seekTo: vi.fn(),
     playVideo: vi.fn(),
