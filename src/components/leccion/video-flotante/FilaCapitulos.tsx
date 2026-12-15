@@ -41,7 +41,10 @@ export function FilaCapitulos({ capitulos, actual, onElegir, haciaArriba }: Prop
   )
 
   const lista = abierta ? (
-    <ul key="lista" className="max-h-60 overflow-y-auto border-t border-current/10">
+    <ul
+      key="lista"
+      className={`absolute inset-x-0 max-h-60 overflow-y-auto border border-border bg-white shadow-lg ${haciaArriba ? 'bottom-full' : 'top-full'}`}
+    >
       {capitulos.map((c, i) => (
         <li key={c.segundos}>
           <button
@@ -60,5 +63,5 @@ export function FilaCapitulos({ capitulos, actual, onElegir, haciaArriba }: Prop
     </ul>
   ) : null
 
-  return <div>{haciaArriba ? [lista, fila] : [fila, lista]}</div>
+  return <div className="relative">{haciaArriba ? [lista, fila] : [fila, lista]}</div>
 }

@@ -5,7 +5,13 @@ import { useReproductorYoutube } from '@/lib/youtube/useReproductorYoutube'
 import { capituloActual } from '@/lib/videos'
 import type { VideoLeccion } from '@/types'
 import { FilaCapitulos } from './FilaCapitulos'
-import { ALTO_BARRA, altoVentana, useVentanaFlotante } from './useVentanaFlotante'
+import {
+  ALTO_BARRA,
+  altoMarcoEstimado,
+  altoVentana,
+  useVentanaFlotante,
+} from './useVentanaFlotante'
+import { useMedidaReal } from './useMedidaReal'
 
 interface Props {
   videos: VideoLeccion[]
@@ -98,10 +104,15 @@ export function VideoFlotante({ videos, tituloLeccion, minimizado, onMinimizar, 
   const contenedor = useRef<HTMLDivElement>(null)
   const { estado, segundos, saltarA } = useReproductorYoutube(contenedor, video.youtubeId)
 
-  const hayFila = video.capitulos.length > 0
+  const region = useRef<HTMLElement>(null)
+  const medida = useMedidaReal(region)
+  const estimado = altoMarcoEstimado(videos.length > 1, video.capitulos.length > 0)
+  // Con la ventana desplegada, el marco real es lo que sobra del vídeo 16:9.
+  const marcoMedido = medida ? medida.alto - Math.round((medida.ancho * 9) / 16) : 0
+  const marco = !minimizado && marcoMedido >= ALTO_BARRA ? marcoMedido : estimado
   const { ancho, posicion, esquina, arrastrando, empezar, mover, soltar } = useVentanaFlotante(
     minimizado,
-    hayFila,
+    marco,
   )
   const haciaArriba = esquina.startsWith('abajo')
 
@@ -109,16 +120,16 @@ export function VideoFlotante({ videos, tituloLeccion, minimizado, onMinimizar, 
   useEffect(() => {
     if (escritorio) return
     const anchoVideo = Math.min(window.innerWidth, 384)
-    const altoBarra = altoVentana(anchoVideo, minimizado, hayFila)
+    const altoBarra = medida?.alto ?? altoVentana(anchoVideo, minimizado, estimado)
     const previo = document.body.style.paddingBottom
     document.body.style.paddingBottom = `${altoBarra}px`
     return () => {
       document.body.style.paddingBottom = previo
     }
-  }, [escritorio, minimizado, hayFila])
+  }, [escritorio, minimizado, estimado, medida])
 
   const claseRegion = escritorio
-    ? 'fixed left-0 top-0 z-30 overflow-hidden rounded-lg border border-border bg-white text-slate-900 shadow-xl transition-transform duration-200 motion-reduce:transition-none'
+    ? 'fixed left-0 top-0 z-30 rounded-lg border border-border bg-white text-slate-900 shadow-xl transition-transform duration-200 motion-reduce:transition-none'
     : 'fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white text-slate-900 shadow-xl'
   const estiloRegion: React.CSSProperties = escritorio
     ? {
@@ -134,7 +145,12 @@ export function VideoFlotante({ videos, tituloLeccion, minimizado, onMinimizar, 
   const botonBarra = 'inline-flex size-7 items-center justify-center rounded hover:bg-black/10'
 
   return (
-    <section aria-label="Vídeo de la lección" className={claseRegion} style={estiloRegion}>
+    <section
+      ref={region}
+      aria-label="Vídeo de la lección"
+      className={claseRegion}
+      style={estiloRegion}
+    >
       <div
         className="flex items-center gap-1 border-b border-border px-1"
         style={{ height: ALTO_BARRA }}

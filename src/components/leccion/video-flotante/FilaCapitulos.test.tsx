@@ -88,4 +88,10 @@ describe('FilaCapitulos', () => {
       .compareDocumentPosition(screen.getByRole('button', { name: /2\/6/ }))
     expect(despues & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
+
+  it('sin haciaArriba la lista se despliega hacia abajo', async () => {
+    pintar()
+    await userEvent.click(screen.getByRole('button', { name: /2\/6/ }))
+    expect(screen.getByRole('list')).toHaveClass('absolute', 'top-full')
+  })
 })

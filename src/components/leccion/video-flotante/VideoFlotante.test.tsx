@@ -33,6 +33,10 @@ if (!window.PointerEvent) {
   window.PointerEvent = PointerEventSimulado as unknown as typeof PointerEvent
 }
 
+const matchMediaOriginal = window.matchMedia
+const anchoOriginal = window.innerWidth
+const altoOriginal = window.innerHeight
+
 function escritorio(valor: boolean) {
   window.matchMedia = vi.fn().mockImplementation((q: string) => ({
     matches: valor,
@@ -56,6 +60,10 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.clearAllMocks()
+  vi.unstubAllGlobals()
+  window.matchMedia = matchMediaOriginal
+  window.innerWidth = anchoOriginal
+  window.innerHeight = altoOriginal
   document.body.style.paddingBottom = ''
 })
 
@@ -125,6 +133,42 @@ describe('VideoFlotante en escritorio', () => {
     expect(screen.getByRole('button', { name: 'Intro' })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Parte 2' }))
     expect(hook).toHaveBeenLastCalledWith(expect.anything(), 'bbbbbbbbbbb')
+  })
+
+  it('el alto estimado incluye el selector de partes al calcular la posición', () => {
+    pintar({}, [v1, v2])
+    const region = screen.getByRole('region', { name: 'Vídeo de la lección' })
+    // 360 de ancho: vídeo 203 + barra 36 + selector 29 (v1 tiene fila de capítulos: +36).
+    const y = 800 - 16 - (203 + 36 + 29 + 36)
+    expect(region.style.transform).toBe(`translate(${1280 - 360 - 16}px, ${y}px)`)
+  })
+
+  it('usa el alto medido del contenedor cuando hay ResizeObserver', () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400)
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(360)
+    pintar({}, [v1, v2])
+    const region = screen.getByRole('region', { name: 'Vídeo de la lección' })
+    // marco medido = 400 - 203 = 197.
+    expect(region.style.transform).toBe(`translate(${1280 - 360 - 16}px, ${800 - 16 - 400}px)`)
+    vi.restoreAllMocks()
+  })
+
+  it('la lista de capítulos desplegada hacia arriba no altera la posición de la ventana', async () => {
+    pintar()
+    const region = screen.getByRole('region', { name: 'Vídeo de la lección' })
+    const antes = region.style.transform
+    await userEvent.click(screen.getByRole('button', { name: /1\/2/ }))
+    const lista = screen.getByRole('list')
+    expect(lista).toHaveClass('absolute', 'bottom-full')
+    expect(lista).not.toHaveClass('top-full')
+    expect(region.style.transform).toBe(antes)
   })
 
   it('con un solo vídeo no hay selector', () => {
