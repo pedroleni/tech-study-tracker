@@ -133,6 +133,7 @@ export function AdminLeccionFormPage() {
       contenido: values.contenido,
       orden: values.orden,
       esProyecto: values.esProyecto,
+      videos: [],
     })
     navigate(`/admin/tecnologias/${id}/lecciones/${created.id}/editar`)
   }

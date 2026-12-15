@@ -27,6 +27,7 @@ function crearLeccionConImagen(): Leccion {
     orden: 10,
     status: 'borrador',
     esProyecto: false,
+    videos: [],
     createdAt: '2026-09-06T00:00:00.000Z',
     updatedAt: '2026-09-06T00:00:00.000Z',
   }
