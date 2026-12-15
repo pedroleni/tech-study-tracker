@@ -7,11 +7,14 @@ import type { VideoLeccion } from '@/types'
 import { FilaCapitulos } from './FilaCapitulos'
 import {
   ALTO_BARRA,
+  ALTO_FILA,
+  ALTO_PARTES,
   altoMarcoEstimado,
   altoVentana,
   useVentanaFlotante,
 } from './useVentanaFlotante'
 import { useMedidaReal } from './useMedidaReal'
+import type { Esquina } from './geometria'
 
 interface Props {
   videos: VideoLeccion[]
@@ -58,7 +61,7 @@ function CuerpoVideo({
               type="button"
               aria-pressed={i === indice}
               onClick={() => onElegirParte(i)}
-              className={`rounded px-2 py-0.5 text-xs ${i === indice ? 'bg-slate-900 text-white' : 'hover:bg-black/10'}`}
+              className={`rounded px-2 py-0.5 text-xs ${i === indice ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
             >
               {v.titulo ?? `Parte ${i + 1}`}
             </button>
@@ -97,6 +100,57 @@ function CuerpoVideo({
   )
 }
 
+/** En móvil la barra fija tapa el final de la página: se reserva ese hueco. */
+function useReservaInferior(
+  escritorio: boolean,
+  minimizado: boolean,
+  estimado: number,
+  medida: { alto: number } | null,
+) {
+  useEffect(() => {
+    if (escritorio) return
+    const anchoVideo = Math.min(window.innerWidth, 384)
+    const altoBarra = medida?.alto ?? altoVentana(anchoVideo, minimizado, estimado)
+    const previo = document.body.style.paddingBottom
+    document.body.style.paddingBottom = `${altoBarra}px`
+    return () => {
+      document.body.style.paddingBottom = previo
+    }
+  }, [escritorio, minimizado, estimado, medida])
+}
+
+/**
+ * Asa de tamaño. Cae siempre sobre el vídeo: bajo la barra y el selector de
+ * partes si la ventana está abajo, y sobre la fila de capítulos si está arriba.
+ */
+function AsaTamano({
+  esquina,
+  hayPartes,
+  hayFila,
+  eventos,
+}: {
+  esquina: Esquina
+  hayPartes: boolean
+  hayFila: boolean
+  eventos: React.ComponentProps<'button'>
+}) {
+  const lado = esquina.endsWith('izquierda') ? 'right-0' : 'left-0'
+  const estilo: React.CSSProperties = esquina.startsWith('arriba')
+    ? { bottom: hayFila ? ALTO_FILA : 0 }
+    : { top: ALTO_BARRA + (hayPartes ? ALTO_PARTES : 0) }
+  return (
+    <button
+      type="button"
+      aria-label="Cambiar el tamaño del vídeo"
+      {...eventos}
+      className={`absolute z-10 flex size-6 touch-none items-center justify-center ${lado} cursor-nwse-resize opacity-70`}
+      style={estilo}
+    >
+      <MoveDiagonal2 aria-hidden className="size-4 text-white drop-shadow" />
+    </button>
+  )
+}
+
 export function VideoFlotante({ videos, tituloLeccion, minimizado, onMinimizar, onCerrar }: Props) {
   const escritorio = useMediaQuery(CONSULTA_ESCRITORIO)
   const [indice, setIndice] = useState(0)
@@ -114,23 +168,14 @@ export function VideoFlotante({ videos, tituloLeccion, minimizado, onMinimizar, 
     minimizado,
     marco,
   )
-  const haciaArriba = esquina.startsWith('abajo')
+  // En modo barra (fija abajo) la lista siempre se abre hacia arriba.
+  const haciaArriba = !escritorio || esquina.startsWith('abajo')
 
-  // En móvil la barra fija tapa el final de la página: se reserva ese hueco.
-  useEffect(() => {
-    if (escritorio) return
-    const anchoVideo = Math.min(window.innerWidth, 384)
-    const altoBarra = medida?.alto ?? altoVentana(anchoVideo, minimizado, estimado)
-    const previo = document.body.style.paddingBottom
-    document.body.style.paddingBottom = `${altoBarra}px`
-    return () => {
-      document.body.style.paddingBottom = previo
-    }
-  }, [escritorio, minimizado, estimado, medida])
+  useReservaInferior(escritorio, minimizado, estimado, medida)
 
   const claseRegion = escritorio
-    ? 'fixed left-0 top-0 z-30 rounded-lg border border-border bg-white text-slate-900 shadow-xl transition-transform duration-200 motion-reduce:transition-none'
-    : 'fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white text-slate-900 shadow-xl'
+    ? 'fixed left-0 top-0 z-30 rounded-lg border border-border bg-card text-card-foreground shadow-xl transition-transform duration-200 motion-reduce:transition-none'
+    : 'fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card text-card-foreground shadow-xl'
   const estiloRegion: React.CSSProperties = escritorio
     ? {
         width: ancho,
@@ -138,11 +183,7 @@ export function VideoFlotante({ videos, tituloLeccion, minimizado, onMinimizar, 
         transition: arrastrando ? 'none' : undefined,
       }
     : {}
-  const claseHandleTamano = `absolute z-10 flex size-6 touch-none items-center justify-center ${
-    esquina.endsWith('izquierda') ? 'right-0' : 'left-0'
-  } ${esquina.startsWith('arriba') ? 'bottom-0' : 'top-9'} cursor-nwse-resize opacity-70`
-
-  const botonBarra = 'inline-flex size-7 items-center justify-center rounded hover:bg-black/10'
+  const botonBarra = 'inline-flex size-7 items-center justify-center rounded hover:bg-muted'
 
   return (
     <section
@@ -163,7 +204,7 @@ export function VideoFlotante({ videos, tituloLeccion, minimizado, onMinimizar, 
             onPointerMove={mover}
             onPointerUp={soltar}
             onPointerCancel={soltar}
-            className="inline-flex size-7 cursor-grab touch-none items-center justify-center rounded hover:bg-black/10 active:cursor-grabbing"
+            className="inline-flex size-7 cursor-grab touch-none items-center justify-center rounded hover:bg-muted active:cursor-grabbing"
           >
             <GripHorizontal aria-hidden className="size-4" />
           </button>
@@ -200,17 +241,17 @@ export function VideoFlotante({ videos, tituloLeccion, minimizado, onMinimizar, 
       />
 
       {escritorio && !minimizado ? (
-        <button
-          type="button"
-          aria-label="Cambiar el tamaño del vídeo"
-          onPointerDown={(e) => empezar(e, 'tamano')}
-          onPointerMove={mover}
-          onPointerUp={soltar}
-          onPointerCancel={soltar}
-          className={claseHandleTamano}
-        >
-          <MoveDiagonal2 aria-hidden className="size-4 text-white drop-shadow" />
-        </button>
+        <AsaTamano
+          esquina={esquina}
+          hayPartes={videos.length > 1}
+          hayFila={video.capitulos.length > 0}
+          eventos={{
+            onPointerDown: (e) => empezar(e, 'tamano'),
+            onPointerMove: mover,
+            onPointerUp: soltar,
+            onPointerCancel: soltar,
+          }}
+        />
       ) : null}
     </section>
   )

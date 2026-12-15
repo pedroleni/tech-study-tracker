@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { axe } from 'vitest-axe'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { FilaCapitulos } from './FilaCapitulos'
@@ -93,5 +94,29 @@ describe('FilaCapitulos', () => {
     pintar()
     await userEvent.click(screen.getByRole('button', { name: /2\/6/ }))
     expect(screen.getByRole('list')).toHaveClass('absolute', 'top-full')
+  })
+
+  it('al elegir un capítulo el foco vuelve al botón de la fila', async () => {
+    pintar()
+    await userEvent.click(screen.getByRole('button', { name: /2\/6/ }))
+    await userEvent.click(screen.getByRole('button', { name: '3:12 Un array de platos' }))
+    expect(screen.getByRole('button', { name: /2\/6/ })).toHaveFocus()
+  })
+
+  it('con Escape el foco queda en el botón de la fila', async () => {
+    pintar()
+    await userEvent.click(screen.getByRole('button', { name: /2\/6/ }))
+    screen.getByRole('button', { name: '0:00 Introducción' }).focus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: /2\/6/ })).toHaveFocus()
+  })
+
+  it('no tiene violaciones de accesibilidad con la lista desplegada', async () => {
+    const { container } = render(
+      <FilaCapitulos capitulos={capitulos} actual={1} onElegir={vi.fn()} haciaArriba={false} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /2\/6/ }))
+    const r = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(r.violations).toEqual([])
   })
 })

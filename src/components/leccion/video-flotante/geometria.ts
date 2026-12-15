@@ -22,8 +22,16 @@ const ESQUINAS: readonly Esquina[] = [
   'abajo-derecha',
 ]
 
-export function esquinaMasCercana(centro: { x: number; y: number }, viewport: Tamano): Esquina {
-  const vertical = centro.y < viewport.alto / 2 ? 'arriba' : 'abajo'
+/**
+ * `margenSuperior` es lo mínimo que la ventana debe distar del borde de arriba
+ * (alto del Navbar más el margen): la mitad útil de la pantalla empieza ahí.
+ */
+export function esquinaMasCercana(
+  centro: { x: number; y: number },
+  viewport: Tamano,
+  margenSuperior = 0,
+): Esquina {
+  const vertical = centro.y < (margenSuperior + viewport.alto) / 2 ? 'arriba' : 'abajo'
   const horizontal = centro.x < viewport.ancho / 2 ? 'izquierda' : 'derecha'
   return `${vertical}-${horizontal}`
 }
@@ -32,10 +40,12 @@ export function posicionEnEsquina(
   esquina: Esquina,
   ventana: Tamano,
   viewport: Tamano,
+  margenSuperior = MARGEN,
 ): { x: number; y: number } {
+  const minimoY = Math.max(MARGEN, margenSuperior)
   const x = esquina.endsWith('izquierda') ? MARGEN : viewport.ancho - ventana.ancho - MARGEN
-  const y = esquina.startsWith('arriba') ? MARGEN : viewport.alto - ventana.alto - MARGEN
-  return { x: Math.max(MARGEN, x), y: Math.max(MARGEN, y) }
+  const y = esquina.startsWith('arriba') ? minimoY : viewport.alto - ventana.alto - MARGEN
+  return { x: Math.max(MARGEN, x), y: Math.max(minimoY, y) }
 }
 
 export function limitarAncho(ancho: number, viewport: Tamano): number {

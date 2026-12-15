@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { axe } from 'vitest-axe'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VideoLeccion } from '@/types'
 
@@ -46,6 +47,20 @@ function escritorio(valor: boolean) {
   })) as unknown as typeof window.matchMedia
 }
 
+function conNavbar(bottom: number) {
+  const nav = document.createElement('nav')
+  nav.setAttribute('aria-label', 'Navegación principal')
+  nav.getBoundingClientRect = () => ({ bottom }) as DOMRect
+  document.body.appendChild(nav)
+}
+
+function arrastrarA(x: number, y: number) {
+  const asa = screen.getByRole('button', { name: 'Mover la ventana del vídeo' })
+  fireEvent.pointerDown(asa, { clientX: 900, clientY: 700, pointerId: 1 })
+  fireEvent.pointerMove(asa, { clientX: x, clientY: y, pointerId: 1 })
+  fireEvent.pointerUp(asa, { clientX: x, clientY: y, pointerId: 1 })
+}
+
 function pintar(extra: Partial<Parameters<typeof VideoFlotante>[0]> = {}, videos = [v1]) {
   const props = { onMinimizar: vi.fn(), onCerrar: vi.fn(), ...extra }
   render(<VideoFlotante videos={videos} tituloLeccion="Arrays" minimizado={false} {...props} />)
@@ -65,6 +80,8 @@ afterEach(() => {
   window.innerWidth = anchoOriginal
   window.innerHeight = altoOriginal
   document.body.style.paddingBottom = ''
+  document.querySelectorAll('nav, iframe').forEach((n) => n.remove())
+  vi.restoreAllMocks()
 })
 
 describe('VideoFlotante en escritorio', () => {
@@ -96,7 +113,74 @@ describe('VideoFlotante en escritorio', () => {
       esquina: 'arriba-izquierda',
       ancho: 360,
     })
-    iframe.remove()
+  })
+
+  it('arriba, la barra de la ventana queda por debajo del Navbar (alto real + margen)', () => {
+    conNavbar(61)
+    pintar()
+    arrastrarA(100, 50)
+    const region = screen.getByRole('region', { name: 'Vídeo de la lección' })
+    expect(region.style.transform).toBe('translate(16px, 77px)')
+  })
+
+  it('mientras se arrastra no baja del Navbar', () => {
+    conNavbar(61)
+    pintar()
+    const asa = screen.getByRole('button', { name: 'Mover la ventana del vídeo' })
+    fireEvent.pointerDown(asa, { clientX: 900, clientY: 700, pointerId: 1 })
+    fireEvent.pointerMove(asa, { clientX: 900, clientY: -500, pointerId: 1 })
+    const region = screen.getByRole('region', { name: 'Vídeo de la lección' })
+    expect(region.style.transform).toBe(`translate(${1280 - 360 - 16}px, 77px)`)
+  })
+
+  it('al soltar el asa de tamaño conserva la esquina', () => {
+    localStorage.setItem('tst:video-flotante', JSON.stringify({ esquina: 'abajo-derecha', ancho: 360 }))
+    window.innerHeight = 500
+    pintar()
+    const asa = screen.getByRole('button', { name: 'Cambiar el tamaño del vídeo' })
+    fireEvent.pointerDown(asa, { clientX: 900, clientY: 300, pointerId: 1 })
+    fireEvent.pointerMove(asa, { clientX: 400, clientY: 300, pointerId: 1 })
+    fireEvent.pointerUp(asa, { clientX: 400, clientY: 300, pointerId: 1 })
+    expect(JSON.parse(localStorage.getItem('tst:video-flotante')!)).toEqual({
+      esquina: 'abajo-derecha',
+      ancho: 640,
+    })
+  })
+
+  it('con varias partes el asa de tamaño no tapa el selector: cae sobre el vídeo', () => {
+    pintar({}, [v1, v2])
+    const asa = screen.getByRole('button', { name: 'Cambiar el tamaño del vídeo' })
+    expect(asa.style.top).toBe('65px')
+  })
+
+  it('arriba, el asa de tamaño queda sobre el vídeo y no sobre la fila de capítulos', () => {
+    localStorage.setItem('tst:video-flotante', JSON.stringify({ esquina: 'arriba-derecha', ancho: 360 }))
+    pintar()
+    const asa = screen.getByRole('button', { name: 'Cambiar el tamaño del vídeo' })
+    expect(asa.style.bottom).toBe('36px')
+  })
+
+  it('la lista de capítulos queda por encima del asa de tamaño', async () => {
+    pintar()
+    await userEvent.click(screen.getByRole('button', { name: /1\/2/ }))
+    expect(screen.getByRole('list')).toHaveClass('z-20')
+  })
+
+  it('usa los colores del tema, sin blanco ni negro fijos en la ventana', () => {
+    pintar({}, [v1, v2])
+    const region = screen.getByRole('region', { name: 'Vídeo de la lección' })
+    expect(region).toHaveClass('bg-card', 'text-card-foreground')
+    expect(region.className).not.toMatch(/bg-white|text-slate/)
+    expect(screen.getByRole('button', { name: 'Intro' })).not.toHaveClass('bg-slate-900')
+  })
+
+  it('no tiene violaciones de accesibilidad (dos partes y lista abierta)', async () => {
+    const { container } = render(
+      <VideoFlotante videos={[v1, v2]} tituloLeccion="Arrays" minimizado={false} onMinimizar={vi.fn()} onCerrar={vi.fn()} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /1\/2/ }))
+    const r = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(r.violations).toEqual([])
   })
 
   it('recalcula la posición y limita el ancho al estrechar la pantalla', () => {
@@ -157,7 +241,6 @@ describe('VideoFlotante en escritorio', () => {
     const region = screen.getByRole('region', { name: 'Vídeo de la lección' })
     // marco medido = 400 - 203 = 197.
     expect(region.style.transform).toBe(`translate(${1280 - 360 - 16}px, ${800 - 16 - 400}px)`)
-    vi.restoreAllMocks()
   })
 
   it('la lista de capítulos desplegada hacia arriba no altera la posición de la ventana', async () => {
@@ -232,5 +315,22 @@ describe('VideoFlotante en móvil', () => {
     expect(document.body.style.paddingBottom).not.toBe('')
     unmount()
     expect(document.body.style.paddingBottom).toBe('')
+  })
+
+  it('con la esquina de arriba guardada en escritorio, la lista se abre hacia arriba', async () => {
+    localStorage.setItem('tst:video-flotante', JSON.stringify({ esquina: 'arriba-derecha', ancho: 360 }))
+    render(
+      <VideoFlotante videos={[v1]} tituloLeccion="Arrays" minimizado={false} onMinimizar={vi.fn()} onCerrar={vi.fn()} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: /1\/2/ }))
+    expect(screen.getByRole('list')).toHaveClass('bottom-full')
+  })
+
+  it('no tiene violaciones de accesibilidad', async () => {
+    const { container } = render(
+      <VideoFlotante videos={[v1, v2]} tituloLeccion="Arrays" minimizado={false} onMinimizar={vi.fn()} onCerrar={vi.fn()} />,
+    )
+    const r = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(r.violations).toEqual([])
   })
 })

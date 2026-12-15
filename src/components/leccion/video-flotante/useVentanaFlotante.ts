@@ -4,14 +4,15 @@ import {
   guardarPreferencias,
   leerPreferencias,
   limitarAncho,
+  MARGEN,
   posicionEnEsquina,
   type Esquina,
   type Tamano,
 } from './geometria'
 
 export const ALTO_BARRA = 36
-const ALTO_FILA = 36
-const ALTO_PARTES = 29
+export const ALTO_FILA = 36
+export const ALTO_PARTES = 29
 
 /** Alto de lo que rodea al vídeo (barra, selector de partes y fila de capítulos): estimación. */
 export function altoMarcoEstimado(hayPartes: boolean, hayFila: boolean): number {
@@ -22,6 +23,13 @@ export function altoMarcoEstimado(hayPartes: boolean, hayFila: boolean): number 
 export function altoVentana(ancho: number, minimizado: boolean, marco: number): number {
   if (minimizado) return ALTO_BARRA
   return Math.round((ancho * 9) / 16) + marco
+}
+
+/** Lo más arriba que puede ir la ventana: debajo del Navbar (si lo hay) más el margen. */
+function margenSuperiorActual(): number {
+  const nav = document.querySelector('nav[aria-label="Navegación principal"]')
+  const bajoNavbar = nav ? Math.max(0, nav.getBoundingClientRect().bottom) : 0
+  return bajoNavbar + MARGEN
 }
 
 function viewportActual(): Tamano {
@@ -59,6 +67,7 @@ function useViewport(): Tamano {
 /** Posición, tamaño y arrastre de la ventana flotante, con sus preferencias guardadas. */
 export function useVentanaFlotante(minimizado: boolean, marco: number) {
   const viewport = useViewport()
+  const margenSuperior = margenSuperiorActual()
   const [preferencias, setPreferencias] = useState(leerPreferencias)
   const [gesto, setGesto] = useState<{ x: number; y: number; ancho: number } | null>(null)
   const gestoInicial = useRef<Gesto | null>(null)
@@ -67,7 +76,7 @@ export function useVentanaFlotante(minimizado: boolean, marco: number) {
   const anchoGuardado = limitarAncho(preferencias.ancho, viewport)
   const ancho = gesto?.ancho ?? anchoGuardado
   const ventana: Tamano = { ancho, alto: altoVentana(ancho, minimizado, marco) }
-  const posicion = gesto ?? posicionEnEsquina(preferencias.esquina, ventana, viewport)
+  const posicion = gesto ?? posicionEnEsquina(preferencias.esquina, ventana, viewport, margenSuperior)
 
   const terminar = useCallback(() => {
     desbloquear.current?.()
@@ -90,14 +99,21 @@ export function useVentanaFlotante(minimizado: boolean, marco: number) {
     const dx = e.clientX - g.inicioX
     const dy = e.clientY - g.inicioY
     if (g.tipo === 'mover') {
-      setGesto({ x: g.posicion.x + dx, y: g.posicion.y + dy, ancho: g.ancho })
+      setGesto({
+        x: g.posicion.x + dx,
+        y: Math.max(margenSuperior, g.posicion.y + dy),
+        ancho: g.ancho,
+      })
       return
     }
     // El asa está en el lado de la ventana que da al centro de la pantalla.
     const signo = preferencias.esquina.endsWith('izquierda') ? 1 : -1
     const nuevo = limitarAncho(g.ancho + signo * dx, viewport)
     const tamano = { ancho: nuevo, alto: altoVentana(nuevo, minimizado, marco) }
-    setGesto({ ...posicionEnEsquina(preferencias.esquina, tamano, viewport), ancho: nuevo })
+    setGesto({
+      ...posicionEnEsquina(preferencias.esquina, tamano, viewport, margenSuperior),
+      ancho: nuevo,
+    })
   }
 
   function soltar() {
@@ -107,10 +123,15 @@ export function useVentanaFlotante(minimizado: boolean, marco: number) {
     setGesto(null)
     if (!g || !actual) return
     const altoActual = altoVentana(actual.ancho, minimizado, marco)
-    const esquina: Esquina = esquinaMasCercana(
-      { x: actual.x + actual.ancho / 2, y: actual.y + altoActual / 2 },
-      viewport,
-    )
+    // Al cambiar el tamaño la esquina no se toca: solo se arrastra para cambiarla.
+    const esquina: Esquina =
+      g.tipo === 'tamano'
+        ? preferencias.esquina
+        : esquinaMasCercana(
+            { x: actual.x + actual.ancho / 2, y: actual.y + altoActual / 2 },
+            viewport,
+            margenSuperior,
+          )
     const nuevas = { esquina, ancho: g.tipo === 'tamano' ? actual.ancho : preferencias.ancho }
     setPreferencias(nuevas)
     guardarPreferencias(nuevas)

@@ -20,6 +20,11 @@ describe('esquinaMasCercana', () => {
     expect(esquinaMasCercana({ x: 100, y: 100 }, VP)).toBe('arriba-izquierda')
     expect(esquinaMasCercana({ x: 1300, y: 800 }, VP)).toBe('abajo-derecha')
   })
+  it('con margen superior reparte la mitad útil, no la del viewport', () => {
+    // Zona útil: 77..900; su mitad es 488,5.
+    expect(esquinaMasCercana({ x: 100, y: 480 }, VP, 77)).toBe('arriba-izquierda')
+    expect(esquinaMasCercana({ x: 100, y: 490 }, VP, 77)).toBe('abajo-izquierda')
+  })
   it('elige las otras dos esquinas', () => {
     expect(esquinaMasCercana({ x: 1300, y: 100 }, VP)).toBe('arriba-derecha')
     expect(esquinaMasCercana({ x: 100, y: 800 }, VP)).toBe('abajo-izquierda')
@@ -35,6 +40,11 @@ describe('posicionEnEsquina', () => {
     expect(posicionEnEsquina('arriba-izquierda', v, VP)).toEqual({ x: 16, y: 16 })
     expect(posicionEnEsquina('arriba-derecha', v, VP)).toEqual({ x: 1064, y: 16 })
     expect(posicionEnEsquina('abajo-izquierda', v, VP)).toEqual({ x: 16, y: 624 })
+  })
+  it('en las esquinas de arriba respeta el margen superior (alto del Navbar + margen)', () => {
+    expect(posicionEnEsquina('arriba-izquierda', v, VP, 77)).toEqual({ x: 16, y: 77 })
+    expect(posicionEnEsquina('arriba-derecha', v, VP, 77)).toEqual({ x: 1064, y: 77 })
+    expect(posicionEnEsquina('abajo-derecha', v, VP, 77)).toEqual({ x: 1064, y: 624 })
   })
   it('nunca baja de MARGEN si el viewport es menor que la ventana', () => {
     const peq = { ancho: 300, alto: 200 }
