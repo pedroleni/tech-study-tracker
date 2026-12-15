@@ -118,6 +118,7 @@ export function AdminLeccionFormPage() {
           orden: values.orden,
           status: values.status,
           esProyecto: values.esProyecto,
+          videos: values.videos,
         },
       })
       navigate(`/tecnologias/${id}/${values.slug}`)
@@ -133,7 +134,7 @@ export function AdminLeccionFormPage() {
       contenido: values.contenido,
       orden: values.orden,
       esProyecto: values.esProyecto,
-      videos: [],
+      videos: values.videos,
     })
     navigate(`/admin/tecnologias/${id}/lecciones/${created.id}/editar`)
   }
