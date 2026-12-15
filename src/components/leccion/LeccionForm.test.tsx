@@ -327,6 +327,20 @@ describe('LeccionForm — vídeos de YouTube', () => {
     expect(onSubmit.mock.calls[0][0].videos[0].titulo).toBeUndefined()
   })
 
+  it('la sección de vídeos no tiene violaciones de accesibilidad, ni con un error visible', async () => {
+    const { container } = render(
+      <LeccionForm leccion={conVideos(2)} pending={false} onSubmit={vi.fn()} />,
+    )
+    const sinError = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(sinError.violations).toEqual([])
+
+    await pegar(screen.getByLabelText('Enlace del vídeo 1'), 'https://ejemplo.com/x')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await screen.findAllByText('No reconozco este enlace de YouTube.')
+    const conError = await axe(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(conError.violations).toEqual([])
+  })
+
   it('con 4 vídeos «Añadir vídeo» está desactivado', () => {
     render(<LeccionForm leccion={conVideos(4)} pending={false} onSubmit={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Añadir vídeo' })).toBeDisabled()

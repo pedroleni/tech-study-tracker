@@ -9,8 +9,8 @@ import type {
   Technology,
   UserLeccionProgress,
   UserTechnologyProgress,
-  VideoLeccion,
 } from '@/types'
+import { videosValidos } from '@/lib/videos'
 
 // Fila cruda tal como la devuelve Supabase (snake_case, sin validar).
 interface CategoryRow {
@@ -128,7 +128,7 @@ export function mapLeccion(row: LeccionRow): Leccion {
   return {
     ...mapLeccionResumen(row),
     contenido: row.contenido,
-    videos: Array.isArray(row.videos) ? (row.videos as VideoLeccion[]) : [],
+    videos: videosValidos(row.videos),
   }
 }
 

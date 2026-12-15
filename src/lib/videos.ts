@@ -1,6 +1,7 @@
 import type { CapituloVideo, VideoLeccion } from '@/types'
 
-const MAX_VIDEOS = 4
+/** Máximo de vídeos por lección: el mismo límite que el `check` de la columna `videos`. */
+export const MAX_VIDEOS = 4
 const ID_YOUTUBE = /^[A-Za-z0-9_-]{11}$/
 const LINEA_CAPITULO = /^\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\s+(.+?)\s*$/
 

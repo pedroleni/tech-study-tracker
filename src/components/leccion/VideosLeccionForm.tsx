@@ -5,8 +5,8 @@ import type { LeccionFields } from '@/components/leccion/leccionFormSchema'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { MAX_VIDEOS } from '@/lib/videos'
 
-const MAX_VIDEOS = 4
 
 export function VideosLeccionForm({
   control,

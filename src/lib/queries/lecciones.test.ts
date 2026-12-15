@@ -190,6 +190,22 @@ describe('lesson queries', () => {
     expect((await getLeccion({ id: 'leccion-1' }))?.videos).toEqual([])
   })
 
+  it('mapLeccion descarta los vídeos mal formados en vez de pasarlos tal cual', async () => {
+    const maybeSingle = vi.fn().mockResolvedValue({
+      data: {
+        ...leccionRow,
+        videos: [{ youtubeId: 'IX6-BnBUtJA' }, { youtubeId: 'corto' }, 7],
+      },
+      error: null,
+    })
+    const eq = vi.fn().mockReturnValue({ maybeSingle })
+    supabaseMock.from.mockReturnValue({ select: vi.fn().mockReturnValue({ eq }) })
+
+    expect((await getLeccion({ id: 'leccion-1' }))?.videos).toEqual([
+      { youtubeId: 'IX6-BnBUtJA', titulo: undefined, capitulos: [] },
+    ])
+  })
+
   it('updates only supplied editable fields and never reparents the lesson', async () => {
     const updatedRow = { ...leccionRow, status: 'publicado' as const, es_proyecto: true }
     const single = vi.fn().mockResolvedValue({ data: updatedRow, error: null })
