@@ -153,6 +153,21 @@ describe('useReproductorYoutube', () => {
     expect(jugador.playVideo).toHaveBeenCalled()
   })
 
+  it('saltarA actualiza segundos al momento, sin esperar al cronómetro', async () => {
+    const { result } = await montar()
+    act(() => opciones.events.onReady())
+    act(() => result.current.saltarA(44))
+    expect(result.current.segundos).toBe(44)
+  })
+
+  it('al cambiar de estado (pausa o búsqueda) lee el tiempo actual una vez', async () => {
+    const { result } = await montar()
+    act(() => opciones.events.onReady())
+    jugador.getCurrentTime.mockReturnValue(77)
+    act(() => opciones.events.onStateChange({ data: 2 }))
+    expect(result.current.segundos).toBe(77)
+  })
+
   it('carga otro vídeo al cambiar youtubeId y destruye al desmontar', async () => {
     const { rerender, unmount } = await montar('abc')
     act(() => opciones.events.onReady())

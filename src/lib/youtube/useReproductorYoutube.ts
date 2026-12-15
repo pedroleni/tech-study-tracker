@@ -89,6 +89,8 @@ export function useReproductorYoutube(
             },
             onStateChange: (e) => {
               setEstado((x) => (x === 'cargando' ? 'listo' : x))
+              // Pausa o búsqueda: se lee el tiempo una vez para no esperar al cronómetro.
+              if (jugador.current) setSegundos(jugador.current.getCurrentTime())
               if (e.data === EN_REPRODUCCION) iniciar()
               else parar()
             },
@@ -118,6 +120,7 @@ export function useReproductorYoutube(
   }, [youtubeId])
 
   const saltarA = useCallback((s: number) => {
+    setSegundos(s)
     if (!jugador.current) {
       saltoPendiente.current = s
       return
