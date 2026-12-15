@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  esquinaMasCercana,
+  guardarPreferencias,
+  leerPreferencias,
+  limitarAncho,
+  posicionEnEsquina,
+  type Esquina,
+  type Tamano,
+} from './geometria'
+
+export const ALTO_BARRA = 36
+const ALTO_FILA = 36
+
+export function altoVentana(ancho: number, minimizado: boolean, hayFila: boolean): number {
+  if (minimizado) return ALTO_BARRA
+  return Math.round((ancho * 9) / 16) + ALTO_BARRA + (hayFila ? ALTO_FILA : 0)
+}
+
+function viewportActual(): Tamano {
+  return { ancho: window.innerWidth, alto: window.innerHeight }
+}
+
+interface Gesto {
+  tipo: 'mover' | 'tamano'
+  inicioX: number
+  inicioY: number
+  posicion: { x: number; y: number }
+  ancho: number
+}
+
+/** Quita los eventos de puntero a todos los iframes y devuelve cómo restaurarlos. */
+function bloquearIframes(): () => void {
+  const previos = Array.from(document.querySelectorAll('iframe')).map(
+    (f) => [f, f.style.pointerEvents] as const,
+  )
+  previos.forEach(([f]) => (f.style.pointerEvents = 'none'))
+  return () => previos.forEach(([f, valor]) => (f.style.pointerEvents = valor))
+}
+
+/** Tamaño real del viewport, actualizado en cada `resize`. */
+function useViewport(): Tamano {
+  const [viewport, setViewport] = useState(viewportActual)
+  useEffect(() => {
+    const alRedimensionar = () => setViewport(viewportActual())
+    window.addEventListener('resize', alRedimensionar)
+    return () => window.removeEventListener('resize', alRedimensionar)
+  }, [])
+  return viewport
+}
+
+/** Posición, tamaño y arrastre de la ventana flotante, con sus preferencias guardadas. */
+export function useVentanaFlotante(minimizado: boolean, hayFila: boolean) {
+  const viewport = useViewport()
+  const [preferencias, setPreferencias] = useState(leerPreferencias)
+  const [gesto, setGesto] = useState<{ x: number; y: number; ancho: number } | null>(null)
+  const gestoInicial = useRef<Gesto | null>(null)
+  const desbloquear = useRef<(() => void) | null>(null)
+
+  const anchoGuardado = limitarAncho(preferencias.ancho, viewport)
+  const ancho = gesto?.ancho ?? anchoGuardado
+  const ventana: Tamano = { ancho, alto: altoVentana(ancho, minimizado, hayFila) }
+  const posicion = gesto ?? posicionEnEsquina(preferencias.esquina, ventana, viewport)
+
+  const terminar = useCallback(() => {
+    desbloquear.current?.()
+    desbloquear.current = null
+    gestoInicial.current = null
+  }, [])
+  useEffect(() => terminar, [terminar])
+
+  function empezar(e: React.PointerEvent<HTMLElement>, tipo: Gesto['tipo']) {
+    e.preventDefault()
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    desbloquear.current = bloquearIframes()
+    gestoInicial.current = { tipo, inicioX: e.clientX, inicioY: e.clientY, posicion, ancho }
+    setGesto({ ...posicion, ancho })
+  }
+
+  function mover(e: React.PointerEvent<HTMLElement>) {
+    const g = gestoInicial.current
+    if (!g) return
+    const dx = e.clientX - g.inicioX
+    const dy = e.clientY - g.inicioY
+    if (g.tipo === 'mover') {
+      setGesto({ x: g.posicion.x + dx, y: g.posicion.y + dy, ancho: g.ancho })
+      return
+    }
+    // El asa está en el lado de la ventana que da al centro de la pantalla.
+    const signo = preferencias.esquina.endsWith('izquierda') ? 1 : -1
+    const nuevo = limitarAncho(g.ancho + signo * dx, viewport)
+    const tamano = { ancho: nuevo, alto: altoVentana(nuevo, minimizado, hayFila) }
+    setGesto({ ...posicionEnEsquina(preferencias.esquina, tamano, viewport), ancho: nuevo })
+  }
+
+  function soltar() {
+    const g = gestoInicial.current
+    const actual = gesto
+    terminar()
+    setGesto(null)
+    if (!g || !actual) return
+    const altoActual = altoVentana(actual.ancho, minimizado, hayFila)
+    const esquina: Esquina = esquinaMasCercana(
+      { x: actual.x + actual.ancho / 2, y: actual.y + altoActual / 2 },
+      viewport,
+    )
+    const nuevas = { esquina, ancho: g.tipo === 'tamano' ? actual.ancho : preferencias.ancho }
+    setPreferencias(nuevas)
+    guardarPreferencias(nuevas)
+  }
+
+  return {
+    ancho,
+    posicion,
+    esquina: preferencias.esquina,
+    arrastrando: gesto !== null,
+    empezar,
+    mover,
+    soltar,
+  }
+}
